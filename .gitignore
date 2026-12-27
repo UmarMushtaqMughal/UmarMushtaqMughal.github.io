@@ -1,6 +1,9 @@
 node_modules/
 dist/
 tools/.models/
+tools/bust/.work/
+__pycache__/
+.ruff_cache/
 .venv/
 *.log
 .DS_Store

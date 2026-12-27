@@ -1,0 +1,8 @@
+line-length = 120
+target-version = "py313"
+src = ["bust"]
+
+[lint]
+select = ["E", "F", "I", "W"]
+# Short names are fine where a formula is written down.
+ignore = ["E731", "E741"]

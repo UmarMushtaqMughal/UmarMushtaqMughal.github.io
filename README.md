@@ -46,7 +46,8 @@ npm run smoke    # plays dist/ in Chrome: every room, desktop and phone
 | Scroll speed | `PACE` in `src/film.js` |
 | Speed of the film when it plays by itself | `src/lib/pace.js` |
 | Light and movement of the portrait | `src/stage/rooms/start.js` |
-| Flat portrait of the text version, engraving on the chip | `tools/portrait.py`, from a photo |
+| The 3D portrait itself | `tools/bust/build.py` rebuilds it from the photo, step by step |
+| Flat portrait of the text version, engraving on the chip | `tools/portrait.py`, from the same photo |
 
 ## Publish it
 
