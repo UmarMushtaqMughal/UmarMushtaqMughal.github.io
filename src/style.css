@@ -1,0 +1,1123 @@
+@font-face {
+  font-family: 'Anybody';
+  src: url('./assets/anybody.woff2') format('woff2');
+  font-weight: 880;
+  font-stretch: 50% 100%;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Atkinson';
+  src: url('./assets/atkinson.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+/* One set of colours per room. The 3D scene reads the same values. */
+:root,
+#start,
+[data-room='start'] {
+  --wall: #dfe4e8;
+  --light: #f6f8f9;
+  --deep: #aab4bf;
+  --letter: #cfd7dd;
+  --ink: #14181d;
+  --plate: #ffffff;
+  --plate-ink: #14181d;
+  --plate-soft: #55606b;
+}
+
+#education,
+[data-room='education'] {
+  --wall: #f5b41f;
+  --light: #ffd45a;
+  --deep: #cf8407;
+  --letter: #ffc63d;
+  --ink: #2b1a02;
+  --plate: #fff1c9;
+  --plate-ink: #2b1a02;
+  --plate-soft: #74501a;
+}
+
+#skills,
+[data-room='skills'] {
+  --wall: #0f7d56;
+  --light: #2aa777;
+  --deep: #064a33;
+  --letter: #1a9468;
+  --ink: #e9fff5;
+  --plate: #dff7ea;
+  --plate-ink: #062e20;
+  --plate-soft: #2c6a52;
+}
+
+#riscv,
+[data-room='riscv'] {
+  --wall: #2246e8;
+  --light: #4f70ff;
+  --deep: #1026a0;
+  --letter: #3559f5;
+  --ink: #eef2ff;
+  --plate: #e6ebff;
+  --plate-ink: #0b1650;
+  --plate-soft: #44539a;
+}
+
+#npu,
+[data-room='npu'] {
+  --wall: #c5b2ff;
+  --light: #e2d8ff;
+  --deep: #9479e6;
+  --letter: #d4c6ff;
+  --ink: #221048;
+  --plate: #f6f2ff;
+  --plate-ink: #221048;
+  --plate-soft: #64518f;
+}
+
+#cache,
+[data-room='cache'] {
+  --wall: #c9dc3c;
+  --light: #e6f27a;
+  --deep: #93a510;
+  --letter: #d6e758;
+  --ink: #1d2400;
+  --plate: #f7fbd8;
+  --plate-ink: #1d2400;
+  --plate-soft: #55621a;
+}
+
+#fifo,
+[data-room='fifo'] {
+  --wall: #087f86;
+  --light: #2bb3b8;
+  --deep: #034a50;
+  --letter: #13959b;
+  --ink: #eaffff;
+  --plate: #defafa;
+  --plate-ink: #03363a;
+  --plate-soft: #2b6b70;
+}
+
+#crypto,
+[data-room='crypto'] {
+  --wall: #101014;
+  --light: #2a2a33;
+  --deep: #050507;
+  --letter: #24242c;
+  --ink: #f3f1ec;
+  --plate: #292932;
+  --plate-ink: #f3f1ec;
+  --plate-soft: #b9b7c4;
+}
+
+#acm,
+[data-room='acm'] {
+  --wall: #ff9fb8;
+  --light: #ffc7d5;
+  --deep: #e0688a;
+  --letter: #ffb3c7;
+  --ink: #3d0718;
+  --plate: #fff0f4;
+  --plate-ink: #3d0718;
+  --plate-soft: #8a3d55;
+}
+
+#contact,
+[data-room='contact'] {
+  --wall: #e3e6e8;
+  --light: #f8f9fa;
+  --deep: #aeb7c0;
+  --letter: #d3dae0;
+  --ink: #14181d;
+  --plate: #ffffff;
+  --plate-ink: #14181d;
+  --plate-soft: #55606b;
+}
+
+:root {
+  --red: #e8132b;
+  --edge: clamp(24px, 4.4vw, 84px);
+  --display: 'Anybody', 'Arial Narrow', Impact, sans-serif;
+  --text: 'Atkinson', system-ui, sans-serif;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--wall);
+  scrollbar-width: thin;
+  scrollbar-color: rgb(125 130 138) transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 400 17px/1.5 var(--text);
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip {
+  position: fixed;
+  z-index: 40;
+  top: 8px;
+  left: 8px;
+  padding: 10px 16px;
+  background: var(--plate);
+  color: var(--plate-ink);
+  transform: translateY(-80px);
+}
+
+.skip:focus {
+  transform: none;
+}
+
+/* Cards: shared by the film and the text version */
+
+.card {
+  background: var(--plate);
+  color: var(--plate-ink);
+  border-radius: 5px;
+  padding: 28px 30px 30px;
+}
+
+.card h3 {
+  font: 880 clamp(30px, 2.55vw, 42px) / 0.98 var(--display);
+  font-stretch: 72%;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+
+.card h3 + * {
+  margin-top: 16px;
+}
+
+.card__when {
+  color: var(--plate-soft);
+  font-weight: 700;
+}
+
+.card__when + p {
+  margin-top: 6px;
+}
+
+.card p + ul,
+.card ul + p,
+.card p + .card__point,
+.card p + .card__note {
+  margin-top: 14px;
+}
+
+.card__point {
+  font-weight: 700;
+}
+
+.card__note {
+  color: var(--plate-soft);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.card li {
+  position: relative;
+  padding-left: 20px;
+}
+
+.card li + li {
+  margin-top: 3px;
+}
+
+.card li::before {
+  content: '';
+  position: absolute;
+  top: 0.52em;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  background: var(--deep);
+}
+
+.card .split {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 12px;
+}
+
+.card .split li + li {
+  margin-top: 0;
+}
+
+/* The four line states, in the colours of the towers behind the card. */
+.card .legend {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 16px;
+}
+
+.card .legend li {
+  margin: 0;
+  padding-left: 28px;
+}
+
+.card .legend li::before {
+  top: 0.28em;
+  width: 18px;
+  height: 18px;
+  background: var(--state);
+  box-shadow: inset 0 0 0 1px var(--plate-ink);
+}
+
+.legend [data-state='m'] {
+  --state: #1d2400;
+}
+
+.legend [data-state='e'] {
+  --state: #ffffff;
+}
+
+.legend [data-state='s'] {
+  --state: #0b8a90;
+}
+
+.legend [data-state='i'] {
+  --state: #eaf58c;
+}
+
+.card dt {
+  color: var(--plate-soft);
+  font-weight: 700;
+}
+
+.card dd + dt {
+  margin-top: 10px;
+}
+
+.card__link {
+  display: inline-block;
+  margin-top: 16px;
+  padding-block: 6px;
+  font-weight: 700;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  overflow-wrap: anywhere;
+}
+
+.card__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin-top: 14px;
+}
+
+.card__links .card__link {
+  margin: 0;
+}
+
+.card__button {
+  display: block;
+  margin-top: 20px;
+  padding: 15px 20px 16px;
+  background: var(--red);
+  border-radius: 4px;
+  color: #fff;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.card__button:hover {
+  background: #c80d22;
+}
+
+/* Header */
+
+.bar {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px var(--edge);
+}
+
+.bar__name {
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.bar__actions {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.bar__link {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.bar__link--strong {
+  padding: 8px 16px 9px;
+  background: var(--ink);
+  border-radius: 4px;
+  color: var(--wall);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Hero */
+
+.hero__name {
+  font: 880 clamp(72px, 13vw, 210px) / 0.83 var(--display);
+  letter-spacing: -0.012em;
+  text-transform: uppercase;
+}
+
+/* The typeface has a width axis: every line is drawn as wide as the longest one. */
+.hero__name span {
+  display: block;
+  width: fit-content;
+  font-stretch: var(--stretch);
+}
+
+.hero__name span:nth-child(1) {
+  --stretch: 100%;
+}
+
+.hero__name span:nth-child(2) {
+  --stretch: 61.2%;
+}
+
+.hero__name span:nth-child(3) {
+  --stretch: 71.2%;
+}
+
+.hero__role {
+  margin-top: 26px;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.hero__lede {
+  margin-top: 10px;
+  max-width: 44ch;
+}
+
+.hero__cue {
+  display: none;
+}
+
+/* The title of a room and its line of the story */
+
+.title h2 {
+  font: 880 clamp(48px, 7vw, 108px) / 0.88 var(--display);
+  font-stretch: 62%;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.title p {
+  margin-top: 14px;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+/* Text version */
+
+html:not(.film) :is(#stage, #track, #cut, .plan-toggle) {
+  display: none;
+}
+
+html:not(.film) .plan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  padding: 0 var(--edge) 20px;
+}
+
+html:not(.film) .room {
+  padding: clamp(48px, 8vw, 110px) var(--edge);
+  background: var(--wall);
+  color: var(--ink);
+}
+
+html:not(.film) #start {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 44%);
+  align-items: end;
+  gap: 32px;
+  padding-block: 12px 0;
+}
+
+html:not(.film) .hero {
+  padding-bottom: clamp(32px, 6vw, 80px);
+}
+
+html:not(.film) .portrait {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+html:not(.film) .room:not(#start) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  gap: 20px;
+}
+
+html:not(.film) .title {
+  grid-column: 1 / -1;
+  margin-bottom: 12px;
+}
+
+/* Words that only make sense next to the picture. */
+html:not(.film) :is(.title p, .card__note, .plan__text, .card__link[href='#start']) {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  html:not(.film) #start {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Film */
+
+.film #stage {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100lvh;
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+
+.film.ready #stage {
+  opacity: 1;
+}
+
+.film .track {
+  height: 300vh;
+}
+
+.film main {
+  position: fixed;
+  z-index: 10;
+  inset: 0 0 auto;
+  height: 100svh;
+  pointer-events: none;
+}
+
+.film .room {
+  display: contents;
+}
+
+.film .portrait {
+  display: none;
+}
+
+.film .bar {
+  position: fixed;
+  inset: 0 0 auto;
+  color: var(--ink);
+  transition: color 0.35s;
+}
+
+.film .bar__link--strong {
+  transition:
+    color 0.35s,
+    background-color 0.35s;
+}
+
+/* Plates in the colour of the wall: invisible until something passes behind the words. */
+.film :is(.bar__name, #version) {
+  padding: 5px 9px 6px;
+  margin-inline: -9px;
+  background: var(--wall);
+  border-radius: 4px;
+  transition: background-color 0.35s;
+}
+
+.film .cut {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cut[hidden] {
+  display: none;
+}
+
+/* Film: hero */
+
+.film .hero {
+  position: absolute;
+  inset: 72px var(--edge) 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: #14181d;
+}
+
+.film .hero__name {
+  font-size: min(12.6vw, 22svh);
+}
+
+.film .hero__text {
+  max-width: 460px;
+}
+
+.film .hero__cue {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 26px;
+  font-weight: 700;
+}
+
+.hero__cue i {
+  width: 16px;
+  height: 16px;
+  background: var(--red);
+}
+
+/* Film: titles */
+
+.film .title {
+  --side: color-mix(in srgb, var(--ink) 62%, var(--deep));
+  position: absolute;
+  bottom: 44px;
+  left: var(--edge);
+  max-width: min(62vw, 960px);
+  padding: 26px 32px 28px;
+  background: var(--ink);
+  border-radius: 5px;
+  color: var(--wall);
+  opacity: 0;
+  transform-style: preserve-3d;
+}
+
+.film .title[data-state='move'] {
+  will-change: transform, opacity;
+}
+
+/* Film: cards */
+
+.film .card {
+  --side: color-mix(in srgb, var(--plate) 62%, var(--deep));
+  position: absolute;
+  inset-block: 0;
+  height: fit-content;
+  margin-block: auto;
+  width: clamp(316px, 26vw, 430px);
+  opacity: 0;
+  pointer-events: none;
+  transform-style: preserve-3d;
+}
+
+@media (max-width: 1400px) {
+  .film[data-mode='wide'] .card {
+    width: 348px;
+    padding: 24px 26px 26px;
+  }
+}
+
+.film .card[data-state='rest'] {
+  pointer-events: auto;
+}
+
+.film .card[data-state='move'] {
+  will-change: transform, opacity;
+}
+
+.film .card[data-slot='left'] {
+  left: var(--edge);
+}
+
+.film .card[data-slot='right'] {
+  right: var(--edge);
+}
+
+/* The four sides that give a card or a title its thickness while it turns. */
+.edge {
+  --thick: 14px;
+  position: absolute;
+  background: var(--side);
+  backface-visibility: hidden;
+}
+
+html:not(.film) .edge,
+.film [data-state='rest'] > .edge {
+  display: none;
+}
+
+.edge--top,
+.edge--bottom {
+  left: 3px;
+  right: 3px;
+  height: var(--thick);
+}
+
+.edge--left,
+.edge--right {
+  top: 3px;
+  bottom: 3px;
+  width: var(--thick);
+}
+
+.edge--top {
+  top: 0;
+  transform-origin: top;
+  transform: rotateX(90deg);
+}
+
+.edge--bottom {
+  bottom: 0;
+  transform-origin: bottom;
+  transform: rotateX(-90deg);
+}
+
+.edge--left {
+  left: 0;
+  transform-origin: left;
+  transform: rotateY(-90deg);
+}
+
+.edge--right {
+  right: 0;
+  transform-origin: right;
+  transform: rotateY(90deg);
+}
+
+/* Film: floorplan of the chip, which doubles as the menu */
+
+.film .plan {
+  position: fixed;
+  z-index: 15;
+  right: var(--edge);
+  bottom: 28px;
+  display: grid;
+  grid-template-areas:
+    'start start education education skills skills skills'
+    'riscv riscv riscv npu npu cache cache'
+    'fifo crypto crypto crypto acm acm contact';
+  grid-template-rows: 1fr 1.25fr 1fr;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  width: 154px;
+  height: 104px;
+  padding: 2px;
+  background: #14181d;
+  outline: 2px solid var(--ink);
+  transition: outline-color 0.35s;
+}
+
+.film .plan a {
+  position: relative;
+  background: #39414a;
+  transition: background-color 0.35s;
+}
+
+.film .plan a[data-room='start'] {
+  grid-area: start;
+}
+
+.film .plan a[data-room='education'] {
+  grid-area: education;
+}
+
+.film .plan a[data-room='skills'] {
+  grid-area: skills;
+}
+
+.film .plan a[data-room='riscv'] {
+  grid-area: riscv;
+}
+
+.film .plan a[data-room='npu'] {
+  grid-area: npu;
+}
+
+.film .plan a[data-room='cache'] {
+  grid-area: cache;
+}
+
+.film .plan a[data-room='fifo'] {
+  grid-area: fifo;
+}
+
+.film .plan a[data-room='crypto'] {
+  grid-area: crypto;
+}
+
+.film .plan a[data-room='acm'] {
+  grid-area: acm;
+}
+
+.film .plan a[data-room='contact'] {
+  grid-area: contact;
+}
+
+.film .plan a:is(.is-done, [aria-current], :hover, :focus-visible) {
+  background: var(--wall);
+}
+
+.film .plan a[aria-current]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 10px;
+  height: 10px;
+  margin: auto;
+  background: var(--red);
+}
+
+.film .plan .plan__text {
+  display: none;
+}
+
+.plan-toggle {
+  display: none;
+}
+
+/* The name of a room, on a plate in that room's own colour. */
+.film[data-mode='wide'] .plan span {
+  position: fixed;
+  right: var(--edge);
+  bottom: 142px;
+  padding: 3px 10px 5px;
+  background: var(--wall);
+  outline: 2px solid var(--ink);
+  color: var(--ink);
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.film[data-mode='wide'] .plan a:is([aria-current], :hover, :focus-visible) span {
+  opacity: 1;
+}
+
+.film[data-mode='wide'] .plan:has(a:hover, a:focus-visible) a:not(:hover, :focus-visible) span {
+  opacity: 0;
+}
+
+/* Film on phones and small tablets */
+
+.film:not([data-mode='wide']) {
+  --edge: 16px;
+}
+
+.film:not([data-mode='wide']) body {
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.film:not([data-mode='wide']) .bar {
+  padding: 8px calc(var(--edge) + 52px) 8px var(--edge);
+}
+
+.film:not([data-mode='wide']) #version {
+  display: none;
+}
+
+.film:not([data-mode='wide']) .bar__link--strong {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding-block: 0 1px;
+  white-space: nowrap;
+}
+
+.film:not([data-mode='wide']) .bar__name {
+  white-space: nowrap;
+}
+
+@media (max-width: 379px) {
+  .film .bar {
+    gap: 8px;
+  }
+
+  .film .bar__name {
+    font-size: 15px;
+  }
+
+  .film .bar__link--strong {
+    padding-inline: 12px;
+  }
+}
+
+@media (max-width: 349px) {
+  .film .bar__link--strong {
+    display: none !important;
+  }
+}
+
+.film:not([data-mode='wide']) .card {
+  padding: 18px 20px 20px;
+}
+
+.film:not([data-mode='wide']) .card h3 {
+  font-size: 29px;
+}
+
+.film:not([data-mode='wide']) .card h3 + * {
+  margin-top: 10px;
+}
+
+.film:not([data-mode='wide']) .card--contact .card__note {
+  display: none;
+}
+
+.film:not([data-mode='wide']) .plan-toggle {
+  position: fixed;
+  z-index: 21;
+  top: 8px;
+  right: var(--edge);
+  display: block;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--ink);
+  background:
+    linear-gradient(var(--wall) 0 0) 10px 10px / 9px 9px no-repeat,
+    linear-gradient(var(--red) 0 0) 22px 10px / 12px 9px no-repeat,
+    linear-gradient(var(--wall) 0 0) 10px 22px / 14px 12px no-repeat,
+    linear-gradient(var(--wall) 0 0) 27px 22px / 7px 12px no-repeat,
+    var(--ink);
+  border: 0;
+  border-radius: 4px;
+}
+
+.film:not([data-mode='wide']) .plan {
+  z-index: 20;
+  inset: 60px var(--edge) auto;
+  display: none;
+  grid-template: none;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  width: auto;
+  height: auto;
+  padding: 3px;
+  outline: 0;
+}
+
+.film:not([data-mode='wide']) .plan.is-open {
+  display: grid;
+}
+
+.film:not([data-mode='wide']) .plan a {
+  grid-area: auto;
+  display: flex;
+  align-items: flex-end;
+  min-height: 58px;
+  padding: 8px 12px;
+  background: var(--wall);
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.film:not([data-mode='wide']) .plan a[aria-current]::after {
+  inset: 12px 12px auto auto;
+  width: 12px;
+  height: 12px;
+}
+
+.film:not([data-mode='wide']) .plan .plan__text {
+  grid-column: 1 / -1;
+  min-height: 48px;
+  background: #14181d;
+  color: #f6f8f9;
+}
+
+.film[data-mode='side'] .plan {
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.film[data-mode='side'] .hero {
+  inset: 56px var(--edge) 16px;
+}
+
+.film[data-mode='side'] .hero__name {
+  font-size: min(11.5vw, 20svh);
+}
+
+.film[data-mode='side'] .hero__role {
+  margin-top: 14px;
+  font-size: 19px;
+}
+
+.film[data-mode='side'] .hero__text {
+  max-width: 330px;
+}
+
+.film[data-mode='side'] .hero__cue {
+  margin-top: 12px;
+}
+
+.film[data-mode='side'] .card {
+  width: clamp(290px, 44vw, 420px);
+  margin-block: 58px auto;
+}
+
+.film:not([data-mode='wide']) .title {
+  right: var(--edge);
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  width: fit-content;
+  max-width: 540px;
+  padding: 18px 20px 20px;
+}
+
+.film:not([data-mode='wide']) .title h2 {
+  font-size: min(15vw, 13svh, 84px);
+}
+
+.film:not([data-mode='wide']) .title p {
+  margin-top: 10px;
+  font-size: 19px;
+}
+
+@media (max-height: 460px) {
+  .film[data-mode='side'] .hero__lede {
+    display: none;
+  }
+
+  .film[data-mode='side'] body {
+    font-size: 15px;
+    line-height: 1.36;
+  }
+
+  .film[data-mode='side'] .card {
+    padding: 14px 18px 16px;
+  }
+
+  .film[data-mode='side'] .card__button {
+    margin-top: 12px;
+    padding-block: 11px 12px;
+  }
+
+  .film[data-mode='side'] .card__links {
+    margin-top: 8px;
+  }
+}
+
+@media (max-height: 350px) {
+  .film .card__note {
+    display: none;
+  }
+}
+
+.film[data-mode='tall'] .hero {
+  inset: 60px var(--edge) calc(18px + env(safe-area-inset-bottom));
+  justify-content: flex-end;
+}
+
+.film[data-mode='tall'] .hero__name {
+  font-size: min(28.2vw, 15svh);
+}
+
+.film[data-mode='tall'] .hero__role {
+  margin-top: 14px;
+  font-size: 20px;
+}
+
+.film[data-mode='tall'] .hero__lede {
+  margin-top: 4px;
+}
+
+.film[data-mode='tall'] .hero__cue {
+  margin-top: 14px;
+}
+
+.film[data-mode='tall'] .card {
+  inset: auto var(--edge) calc(16px + env(safe-area-inset-bottom));
+  width: auto;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+/* Page not found */
+
+.lost {
+  display: grid;
+  align-content: center;
+  min-height: 100svh;
+  padding: 40px var(--edge);
+  background: var(--wall);
+}
+
+.lost__code {
+  font: 880 min(36vw, 62svh) / 0.8 var(--display);
+  white-space: nowrap;
+  letter-spacing: -0.012em;
+}
+
+.lost__code i {
+  display: inline-block;
+  width: 0.17em;
+  height: 0.17em;
+  margin-left: 0.05em;
+  background: var(--red);
+}
+
+.lost__text {
+  margin-top: 36px;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.lost__link {
+  display: inline-block;
+  margin-top: 20px;
+  padding: 13px 20px 14px;
+  background: var(--plate);
+  border-radius: 4px;
+  color: var(--plate-ink);
+  font-weight: 700;
+  text-decoration: none;
+}

@@ -1,0 +1,25 @@
+{
+  "name": "umarmushtaqmughal.github.io",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Portfolio of Umar Mushtaq Mughal, RTL design engineer: a scroll-driven 3D film.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "test": "node --test tests/*.test.js",
+    "budget": "node scripts/budget.mjs",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "vite": "^8.4.6"
+  }
+}

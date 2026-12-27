@@ -1,0 +1,29 @@
+name: Publish to Netlify
+
+# By hand only (Actions > Publish to Netlify > Run workflow): every production deploy
+# costs credits on Netlify's free plan. GitHub Pages is the one that updates on every push.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm run budget
+      - name: Upload
+        run: npx --yes netlify-cli@27 deploy --prod --no-build --dir=dist
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}

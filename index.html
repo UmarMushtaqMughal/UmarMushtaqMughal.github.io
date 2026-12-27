@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Umar Mushtaq Mughal | RTL Design Engineer</title>
+    <meta
+      name="description"
+      content="Umar Mushtaq Mughal designs RISC-V processors, NPU accelerators and crypto hardware in Verilog and SystemVerilog, and verifies them with UVM."
+    />
+    <meta name="theme-color" content="#dfe4e8" />
+    <link rel="canonical" href="https://umarmushtaqmughal.github.io/" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <meta property="og:type" content="profile" />
+    <meta property="og:title" content="Umar Mushtaq Mughal | RTL Design Engineer" />
+    <meta
+      property="og:description"
+      content="RISC-V cores, an NPU, a coherent cache and reconfigurable crypto hardware, told as a 3D film you scroll through."
+    />
+    <meta property="og:url" content="https://umarmushtaqmughal.github.io/" />
+    <meta property="og:image" content="https://umarmushtaqmughal.github.io/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" href="./src/assets/anybody.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="./src/assets/atkinson.woff2" as="font" type="font/woff2" crossorigin />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Umar Mushtaq Mughal",
+        "jobTitle": "RTL Design Engineer",
+        "url": "https://umarmushtaqmughal.github.io/",
+        "email": "mailto:umar.mushtaq.mughal123@gmail.com",
+        "address": { "@type": "PostalAddress", "addressLocality": "Lahore", "addressCountry": "PK" },
+        "alumniOf": {
+          "@type": "CollegeOrUniversity",
+          "name": "Ghulam Ishaq Khan Institute of Engineering Sciences and Technology"
+        },
+        "sameAs": ["https://github.com/UmarMushtaqMughal"]
+      }
+    </script>
+    <script>
+      // Decide between the film and the text version before the first paint.
+      (() => {
+        const root = document.documentElement;
+        const asked = new URLSearchParams(location.search);
+        const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const graphics = () => {
+          const gl = document.createElement('canvas').getContext('webgl2');
+          if (!gl) return '';
+          const info = gl.getExtension('WEBGL_debug_renderer_info');
+          const name = gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+          gl.getExtension('WEBGL_lose_context')?.loseContext();
+          return name || 'unknown';
+        };
+        const name = graphics();
+        const canFilm = name !== '';
+        // Without a graphics card the browser draws in software, which is far too slow for a film.
+        const smooth = canFilm && !calm && !/swiftshader|llvmpipe|softpipe|basic render/i.test(name);
+
+        // wide: cards on both sides. side: small landscape screens. tall: phones held upright.
+        window.filmMode = () => {
+          const { innerWidth: width, innerHeight: height } = window;
+          if (width >= 1080 && height >= 600 && width / height > 1.25) return 'wide';
+          return width > height * 1.05 ? 'side' : 'tall';
+        };
+        root.dataset.mode = window.filmMode();
+        root.classList.toggle('can-film', canFilm);
+        root.classList.toggle('film', !asked.has('text') && (smooth || (canFilm && asked.has('film'))));
+      })();
+    </script>
+    <link rel="stylesheet" href="./src/style.css" />
+    <script type="module" src="./src/main.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="?text">Skip to the text version</a>
+
+    <canvas id="stage" aria-hidden="true"></canvas>
+
+    <header class="bar">
+      <a class="bar__name" href="#start">Umar Mushtaq Mughal</a>
+      <div class="bar__actions">
+        <a class="bar__link" id="version" href="?text">Text version</a>
+        <a class="bar__link bar__link--strong" href="mailto:umar.mushtaq.mughal123@gmail.com">Email me</a>
+      </div>
+    </header>
+
+    <button class="plan-toggle" id="plan-toggle" type="button" aria-expanded="false" aria-controls="plan">
+      <span class="visually-hidden">Sections</span>
+    </button>
+    <nav class="plan" id="plan" aria-label="Sections">
+      <a href="#start" data-room="start"><span>Start</span></a>
+      <a href="#education" data-room="education"><span>Education</span></a>
+      <a href="#skills" data-room="skills"><span>Skills</span></a>
+      <a href="#riscv" data-room="riscv"><span>RISC-V</span></a>
+      <a href="#npu" data-room="npu"><span>NPU</span></a>
+      <a href="#cache" data-room="cache"><span>L2 cache</span></a>
+      <a href="#fifo" data-room="fifo"><span>FIFO</span></a>
+      <a href="#crypto" data-room="crypto"><span>Crypto</span></a>
+      <a href="#acm" data-room="acm"><span>ACM</span></a>
+      <a href="#contact" data-room="contact"><span>Contact</span></a>
+      <a class="plan__text" href="?text">Text version</a>
+    </nav>
+
+    <main id="film">
+      <section class="room" id="start">
+        <div class="hero">
+          <h1 class="hero__name">
+            <span data-to="w">Umar</span>
+            <span data-to="near">Mushtaq</span>
+            <span data-to="sw">Mughal</span>
+          </h1>
+          <div class="hero__text" data-to="s">
+            <p class="hero__role">RTL design engineer</p>
+            <p class="hero__lede">
+              I design processors, accelerators and crypto hardware at register-transfer level, then build the
+              testbenches that try to break them.
+            </p>
+            <p class="hero__cue"><i aria-hidden="true"></i>Scroll to follow the red bit</p>
+          </div>
+        </div>
+        <img
+          class="portrait"
+          src="./src/assets/portrait.webp"
+          width="840"
+          height="775"
+          alt="Portrait of Umar Mushtaq Mughal in a white shirt, grey waistcoat and red tie"
+          loading="lazy"
+        />
+      </section>
+
+      <section class="room" id="education">
+        <header class="title" data-from="sw" data-to="e">
+          <h2>Education</h2>
+          <p>The red bit starts where I did, at GIKI.</p>
+        </header>
+        <article class="card" data-beat="0" data-slot="left" data-from="far" data-to="nw">
+          <h3>BSc Computer Engineering</h3>
+          <p class="card__when">2022 – 2026</p>
+          <p>
+            Ghulam Ishaq Khan Institute of Engineering Sciences and Technology (GIKI), Topi, Pakistan.
+          </p>
+        </article>
+        <article class="card" data-beat="0" data-slot="right" data-from="ne" data-to="se">
+          <h3>Coursework</h3>
+          <ul>
+            <li>Digital Logic Design</li>
+            <li>Digital System Design</li>
+            <li>Digital Design Verification</li>
+            <li>Computer Architecture</li>
+            <li>Computer Organization and Assembly</li>
+            <li>Microprocessor Systems</li>
+            <li>Embedded Systems</li>
+          </ul>
+        </article>
+      </section>
+
+      <section class="room" id="skills">
+        <header class="title" data-from="n" data-to="sw">
+          <h2>Skills and training</h2>
+          <p>It learns to move on the clock edge.</p>
+        </header>
+        <article class="card" data-beat="0" data-slot="left" data-from="s" data-to="w">
+          <h3>Chip-DV training</h3>
+          <p class="card__when">18 May – 18 September 2026</p>
+          <p>
+            Four months on the design verification track: digital system design, computer architecture, C and C++ for
+            hardware engineers, and UVM.
+          </p>
+        </article>
+        <article class="card" data-beat="0" data-slot="right" data-from="n" data-to="near">
+          <h3>RTL design</h3>
+          <p>Verilog and SystemVerilog, from state machines to full processor datapaths.</p>
+          <ul class="split">
+            <li>FSM design</li>
+            <li>Datapath design</li>
+            <li>RISC-V ISA</li>
+            <li>FPGA synthesis</li>
+            <li>AMBA APB</li>
+            <li>Cache organization</li>
+          </ul>
+        </article>
+        <article class="card" data-beat="1" data-slot="left" data-from="sw" data-to="n">
+          <h3>Verification</h3>
+          <p>Layered, self-checking testbenches in SystemVerilog and UVM.</p>
+          <ul>
+            <li>Drivers, monitors and scoreboards</li>
+            <li>Reference models</li>
+            <li>Constrained-random stimulus</li>
+            <li>Functional coverage</li>
+            <li>SystemVerilog Assertions</li>
+          </ul>
+        </article>
+        <article class="card" data-beat="1" data-slot="right" data-from="e" data-to="s">
+          <h3>Tools and languages</h3>
+          <dl>
+            <dt>EDA</dt>
+            <dd>Cadence Xcelium, Vivado, MATLAB</dd>
+            <dt>Code</dt>
+            <dd>C/C++, C#, Python, RISC-V assembly, Bash, SQL, JavaScript</dd>
+            <dt>Systems</dt>
+            <dd>Linux, Git, AWS EC2 and RDS</dd>
+          </dl>
+        </article>
+        <article class="card" data-beat="2" data-slot="left" data-from="near" data-to="far">
+          <h3>Vide, my own IDE</h3>
+          <p>
+            A terminal IDE for Verilog and SystemVerilog, written in Go. Editing, live linting, simulation and waveform
+            viewing in one window.
+          </p>
+          <a class="card__link" href="https://github.com/UmarMushtaqMughal/vide">Vide on GitHub</a>
+        </article>
+      </section>
+
+      <section class="room" id="riscv">
+        <header class="title" data-from="far" data-to="se">
+          <h2>RISC-V processors</h2>
+          <p>The processor fetches it as an instruction.</p>
+        </header>
+        <article class="card" data-beat="0" data-slot="left" data-from="nw" data-to="sw">
+          <h3>Single-cycle core</h3>
+          <p class="card__when">RISC-V in Verilog, 2026</p>
+          <p>
+            ALU, register file, immediate generator and control unit, checked with automated testbenches and assembly
+            programs.
+          </p>
+          <p class="card__point">One long clock per instruction.</p>
+        </article>
+        <article class="card" data-beat="1" data-slot="right" data-from="se" data-to="ne">
+          <h3>Multicycle core</h3>
+          <p>
+            A state machine steps each instruction through one shared ALU and memory interface, which cuts the logic
+            element count on the FPGA.
+          </p>
+          <p class="card__point">Same instructions, less hardware.</p>
+        </article>
+        <article class="card" data-beat="2" data-slot="left" data-from="w" data-to="far">
+          <h3>Five-stage pipeline</h3>
+          <p>
+            Fetch, decode, execute, memory and write-back overlap. Hazard detection and forwarding resolve data and
+            branch hazards with minimal stalls.
+          </p>
+          <p class="card__point">Five instructions in flight.</p>
+        </article>
+      </section>
+
+      <section class="room" id="npu">
+        <header class="title" data-from="e" data-to="near">
+          <h2>NPU coprocessor</h2>
+          <p>The heavy maths is handed to the NPU.</p>
+        </header>
+        <article class="card" data-beat="0" data-slot="right" data-from="far" data-to="e">
+          <h3>A core with an NPU attached</h3>
+          <p class="card__when">Verilog, 2026</p>
+          <p>
+            I gave the single-cycle core a coprocessor interface. Custom instructions and a control handshake hand
+            matrix-vector work to the neural processing unit, so heavy workloads take far fewer cycles.
+          </p>
+        </article>
+        <article class="card" data-beat="1" data-slot="left" data-from="s" data-to="nw">
+          <h3>The toolchain that feeds it</h3>
+          <p>
+            Python and C++ software dispatches the work, keeps memory transfers low and cuts latency against a
+            CPU-only baseline.
+          </p>
+          <p class="card__note">
+            On screen: an 8 × 8 array finishes in 15 steps what one multiplier does in 64.
+          </p>
+        </article>
+      </section>
+
+      <section class="room" id="cache">
+        <header class="title" data-from="w" data-to="s">
+          <h2>Coherent L2 cache</h2>
+          <p>The NPU needs data, so the cache looks it up.</p>
+        </header>
+        <article class="card" data-beat="0" data-slot="right" data-from="n" data-to="e">
+          <h3>MESI L2 cache</h3>
+          <p>
+            A bus-snooping cache in SystemVerilog that keeps every core’s view of memory the same.
+          </p>
+          <ul>
+            <li>4 ways, 64 sets, 64-byte lines: 16 KB per core</li>
+            <li>Tree pseudo-LRU replacement</li>
+            <li>Non-blocking writeback buffer</li>
+            <li>Atomic LR/SC support</li>
+          </ul>
+        </article>
+        <article class="card" data-beat="1" data-slot="left" data-from="sw" data-to="near">
+          <h3>One owner per line</h3>
+          <p>
+            Randomised traffic and a protocol scoreboard check that no two caches ever own the same modified line.
+          </p>
+          <ul class="legend">
+            <li data-state="m">Modified</li>
+            <li data-state="e">Exclusive</li>
+            <li data-state="s">Shared</li>
+            <li data-state="i">Invalid</li>
+          </ul>
+          <a class="card__link" href="https://github.com/UmarMushtaqMughal/mesi-l2-cache">Cache on GitHub</a>
+        </article>
+      </section>
+
+      <section class="room" id="fifo">
+        <header class="title" data-from="ne" data-to="nw">
+          <h2>FIFO verification</h2>
+          <p>The result queues up in a FIFO.</p>
+        </header>
+        <article class="card" data-beat="0" data-slot="left" data-from="ne" data-to="w">
+          <h3>One FIFO, three testbenches</h3>
+          <p>
+            I verified a synchronous FIFO with a directed self-checking testbench, then a layered SystemVerilog one,
+            then a full UVM environment.
+          </p>
+          <p class="card__point">Sequences, driver, monitor, agent, scoreboard.</p>
+        </article>
+        <article class="card" data-beat="0" data-slot="right" data-from="sw" data-to="near">
+          <h3>What it had to survive</h3>
+          <ul>
+            <li>Reset at any time</li>
+            <li>Writing until full</li>
+            <li>Reading until empty</li>
+            <li>Reading and writing in one cycle</li>
+          </ul>
+          <p>Every result was checked against a reference model and debugged in waveforms.</p>
+        </article>
+      </section>
+
+      <section class="room" id="crypto">
+        <header class="title" data-from="near" data-to="w">
+          <h2>Reconfigurable crypto hardware</h2>
+          <p>Before it leaves the chip, it is encrypted.</p>
+        </header>
+        <article class="card" data-beat="0" data-slot="left" data-from="far" data-to="s">
+          <h3>One engine, two algorithms</h3>
+          <p class="card__when">Final year project, 2025 – 2026</p>
+          <p>
+            A reconfigurable hardware architecture that runs both ASCON and Keccak, for lightweight security and
+            multi-mode operation.
+          </p>
+          <p class="card__note">
+            On screen: one flipped bit spreading through Keccak’s 1,600-bit state, calculated live.
+          </p>
+        </article>
+        <article class="card" data-beat="1" data-slot="right" data-from="e" data-to="n">
+          <h3>Balanced on the FPGA</h3>
+          <p>
+            Routing, synthesis and logic use tuned for low power against fast encryption, with Python benchmarks for
+            memory, clock cycles and throughput.
+          </p>
+          <p class="card__note">Now on screen: the same experiment in ASCON’s 320-bit state.</p>
+        </article>
+      </section>
+
+      <section class="room" id="acm">
+        <header class="title" data-from="s" data-to="n">
+          <h2>Leading ACM at GIKI</h2>
+          <p>Off the chip, it meets people.</p>
+        </header>
+        <article class="card" data-beat="0" data-slot="left" data-from="nw" data-to="se">
+          <h3>President, ACM GIKI</h3>
+          <p class="card__when">May 2025 – May 2026</p>
+          <p>
+            I organised an all-Pakistan hackathon for more than 200 participants, with web, AI and cloud tracks.
+          </p>
+        </article>
+        <article class="card" data-beat="0" data-slot="right" data-from="se" data-to="ne">
+          <h3>ICPC regional</h3>
+          <p class="card__when">February 2026</p>
+          <p>
+            GIKI hosted the International Collegiate Programming Contest. I managed registration, logistics, scoring and
+            the network.
+          </p>
+          <p class="card__note">On screen: a balloon for every problem solved, as at every ICPC contest.</p>
+        </article>
+        <article class="card" data-beat="1" data-slot="left" data-from="w" data-to="sw">
+          <h3>Workshops</h3>
+          <p>
+            I taught more than 100 students Python, C++, machine learning, digital design and FPGA fundamentals.
+          </p>
+        </article>
+      </section>
+
+      <section class="room" id="contact">
+        <header class="title" data-from="se" data-to="far">
+          <h2>Contact</h2>
+          <p>Everything you just saw fits on one chip.</p>
+        </header>
+        <article class="card card--contact" data-beat="0" data-slot="left" data-from="near">
+          <h3>Send me your spec.</h3>
+          <p>RTL design, verification, or both. I’m based in Lahore, Pakistan.</p>
+          <a class="card__button" href="mailto:umar.mushtaq.mughal123@gmail.com">
+            umar.mushtaq.mughal123<wbr />@gmail.com
+          </a>
+          <p class="card__links">
+            <a class="card__link" href="https://github.com/UmarMushtaqMughal">github.com/UmarMushtaqMughal</a>
+            <a class="card__link" href="#start">Watch it again</a>
+          </p>
+          <p class="card__note">The last block on this chip is reserved for your project.</p>
+        </article>
+      </section>
+    </main>
+
+    <div class="track" id="track" aria-hidden="true"></div>
+    <div class="cut" id="cut" aria-hidden="true" hidden></div>
+  </body>
+</html>
