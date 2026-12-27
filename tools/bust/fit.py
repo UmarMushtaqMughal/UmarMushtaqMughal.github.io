@@ -115,7 +115,7 @@ def solve(head, target, sigma, indices, focal, rounds=40):
 if __name__ == "__main__":
     data = np.load(STEPS / "landmarks.npz")
     head = Head()
-    face = slice(0, 663)  # the rest of the landmarks lies on the body
+    face = slice(0, 663)  # the other 66 landmarks lie on the tongue
     pose, shape, error = solve(head, data["points"][face], data["sigma"][face], data["indices"][face], FOCAL)
     print(f"distance to the landmarks: median {np.median(error):.2f} px, 90 % below {np.quantile(error, 0.9):.2f} px")
     whole = Fitter(head, np.arange(len(head.template)))

@@ -64,6 +64,7 @@ Netlify is set up too, but only runs by hand, because each production deploy use
 ## Credits
 
 [three.js](https://threejs.org) (MIT). Typefaces: Anybody and Atkinson Hyperlegible Next, both under the SIL Open Font
-License. The head of the portrait is based on [GNM Head](https://github.com/google/GNM) by Google (Apache 2.0).
-Its surface was measured with [DAViD](https://github.com/microsoft/DAViD) by Microsoft (MIT), and the photo was prepared
-with MODNet and LaMa (Apache 2.0) and Real-ESRGAN (BSD). [Licences](public/licenses).
+License. The head of the portrait is based on [GNM Head](https://github.com/google/GNM) by Google and was fitted with
+its landmark model GLR (both Apache 2.0). The surface was measured with [DAViD](https://github.com/microsoft/DAViD) by
+Microsoft (MIT), and the photo was prepared with MODNet and LaMa (Apache 2.0) and Real-ESRGAN (BSD).
+[Licences](public/licenses).
