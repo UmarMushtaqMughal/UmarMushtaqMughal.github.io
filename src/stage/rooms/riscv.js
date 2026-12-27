@@ -8,6 +8,8 @@ import { addTraces } from '../traces.js';
 const STAGES = ['IF', 'ID', 'EX', 'MEM', 'WB'];
 const GATE = { outer: 2, inner: 1.5, y: 2.06 };
 const RING = { x: 0, y: 5.15, radius: 3.5, scale: 0.56 };
+/** The ALU inside the ring. The bit plugs into the notch between its two inputs, clear of the name. */
+const ALU = { x: 0.2, notch: [-0.75, RING.y, 0.1] };
 const TUNNEL = 1.3;
 const PIPE = 2.85;
 
@@ -188,8 +190,8 @@ export const riscv = {
       };
       const before = stop(half - 1);
       const now = stop(half);
-      const from = before === null ? [RING.x, RING.y, 0.5] : gateAt[before];
-      const to = now === null ? [RING.x, RING.y, 0.5] : gateAt[now];
+      const from = before === null ? ALU.notch : gateAt[before];
+      const to = now === null ? ALU.notch : gateAt[now];
       const move = before === now ? 1 : smooth(0, 0.62, phase);
       for (let axis = 0; axis < 3; axis += 1) place[axis] = lerp(from[axis], to[axis], move);
       place[2] += hop(move) * 1.7;
@@ -223,7 +225,7 @@ export const riscv = {
           sign.position.set(x, y + GATE.outer * scale + 0.02, z);
           sign.rotation.y = lerp(-1.5 * (1 - a), -0.78, b);
           const shown = smooth(0.45, 1, a);
-          sign.scale.setScalar(Math.max(1e-3, shown * lerp(0.86, 1, b)));
+          sign.scale.setScalar(Math.max(1e-3, shown * lerp(0.76, 1, b)));
         });
         for (let i = 0; i < 4; i += 1) {
           const grown = smooth(0.55, 1, unroll(i + 0.5));
@@ -241,7 +243,7 @@ export const riscv = {
         commit(gates, true);
 
         const aluSize = smooth(0.7, 1, beat) * (1 - smooth(1.62, 1.85, beat));
-        alu.position.set(lerp(inTunnel(2), RING.x, curl(2)), lerp(GATE.y, RING.y, curl(2)), 0);
+        alu.position.set(lerp(inTunnel(2), ALU.x, curl(2)), lerp(GATE.y, RING.y, curl(2)), 0);
         alu.scale.setScalar(Math.max(1e-3, aluSize * (multi.inAlu ? 1.08 : 1)));
 
         // Clock bars.
@@ -258,7 +260,9 @@ export const riscv = {
           const stepwise = multi.stage > i ? 1 : multi.stage === i ? multi.clockPhase : 0;
           const fill = lerp(lerp(alone, stepwise, a), edge, b);
           put(clocks, i, x, 0.05, 4, length, 0.1, 0.5);
-          put(clocks, 5 + i, x - (length * (1 - fill)) / 2, 0.08, 4, Math.max(1e-4, length * fill), 0.12, 0.5);
+          // A touch larger than the bar below, so that their faces never coincide.
+          const on = fill > 0 ? 1 : 1e-4;
+          put(clocks, 5 + i, x - (length * (1 - fill)) / 2, 0.08, 4, (length * fill + 0.03) * on, 0.12 * on, 0.53 * on);
         }
         commit(clocks);
 

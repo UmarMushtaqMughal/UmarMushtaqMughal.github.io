@@ -17,20 +17,20 @@ function nameVersionLink() {
   link.hidden = !filming && !root.classList.contains('can-film');
 }
 
-/** Fetches a file while the code that needs it is still on its way. */
-function preload(href, as) {
+/** Fetches a picture while the code that needs it is still on its way. */
+function preloadImage(href) {
   const link = document.createElement('link');
-  Object.assign(link, { rel: 'preload', as, crossOrigin: 'anonymous', href });
+  Object.assign(link, { rel: 'preload', as: 'image', crossOrigin: 'anonymous', href });
   document.head.append(link);
 }
 
 nameVersionLink();
 
 if (root.classList.contains('film')) {
-  preload(portraitUrl, 'image');
-  preload(reliefUrl, 'fetch');
+  const relief = fetch(reliefUrl).then((response) => response.json());
+  preloadImage(portraitUrl);
   import('./film.js')
-    .then(({ startFilm }) => startFilm({ onFailure: showText }))
+    .then(({ startFilm }) => startFilm({ relief, onFailure: showText }))
     .catch((error) => {
       console.error(error);
       showText();

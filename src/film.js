@@ -1,6 +1,5 @@
 import { Color, LinearMipmapLinearFilter, NoColorSpace, TextureLoader } from 'three';
 import portraitUrl from './assets/portrait.webp';
-import reliefUrl from './assets/portrait-relief.json?url';
 import { Card } from './cards.js';
 import { clamp, damp, lerp, smooth } from './lib/math.js';
 import { ROOMS } from './stage/rooms/index.js';
@@ -388,9 +387,10 @@ class Film {
   }
 }
 
-async function loadAssets() {
+/** `reliefOnItsWay` is the download of the face's geometry, which starts before this file has arrived. */
+async function loadAssets(reliefOnItsWay) {
   const [relief, portrait] = await Promise.all([
-    fetch(reliefUrl).then((response) => response.json()),
+    reliefOnItsWay,
     new TextureLoader().loadAsync(portraitUrl),
     document.fonts.ready,
   ]);
@@ -401,9 +401,9 @@ async function loadAssets() {
   return { relief, portrait };
 }
 
-export async function startFilm({ onFailure }) {
+export async function startFilm({ relief, onFailure }) {
   history.scrollRestoration = 'manual';
-  const film = new Film(await loadAssets());
+  const film = new Film(await loadAssets(relief));
   film.canvas.addEventListener('webglcontextlost', () => {
     film.stop();
     onFailure();

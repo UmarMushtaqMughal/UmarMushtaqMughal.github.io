@@ -75,25 +75,31 @@ export const crypto = {
 
     const tiles = kit.swarm(kit.cube(), kit.paint({ gloss: 0.12, self: 0.3 }), SIDE * SIDE * BITS, { shadows: [] });
     for (let i = 0; i < tiles.count; i += 1) tiles.setColorAt(i, ivory);
-    kit.mirror(tiles);
+    kit.mirror(tiles, { strength: 0.32 });
 
     // How many bits differ, standing on the floor and always facing the camera.
     const board = new Group();
     kit.group.add(board);
-    const figures = Array.from({ length: 10 }, (_, i) => lettering(String(i), { size: 1.2, depth: 0.3 }));
+    const figures = Array.from({ length: 10 }, (_, i) => lettering(String(i), { size: 1.2, depth: 0.12 }));
     const digits = [0, 1, 2].map((place) => {
       const digit = kit.mesh(figures[0], kit.paint({ color: red, gloss: 0.2, self: 0.5 }), { shadows: [], parent: board });
-      kit.mirror(digit, { color: red });
+      kit.mirror(digit, { color: red, strength: 0.3 });
       digit.position.x = -2.1 + place * 0.94;
       return digit;
     });
-    ['CHANGED', 'BITS'].forEach((word, line) => {
-      const geometry = lettering(word, { size: 0.5, depth: 0.2, tracking: 0.05 });
+    const [changed, bits, bit] = ['CHANGED', 'BITS', 'BIT'].map((word) => {
+      const geometry = lettering(word, { size: 0.5, depth: 0.05, tracking: 0.07 });
       geometry.computeBoundingBox();
-      const text = kit.mesh(geometry, kit.paint({ color: ivory, gloss: 0.1, self: 0.5 }), { shadows: [], parent: board });
-      kit.mirror(text, { color: ivory });
-      text.position.set(0.42 - geometry.boundingBox.min.x, line * 0.7, 0);
+      return geometry.translate(0.42 - geometry.boundingBox.min.x, 0, 0);
     });
+    const [, unit] = [changed, bits].map((geometry, line) => {
+      const text = kit.mesh(geometry, kit.paint({ color: ivory, gloss: 0.1, self: 0.5 }), { shadows: [], parent: board });
+      kit.mirror(text, { color: ivory, strength: 0.24 });
+      text.position.y = line * 0.7;
+      return text;
+    });
+    /** Another word or digit in the same place, reflection included. */
+    const swap = (object, geometry) => [object, ...object.children].forEach((part) => (part.geometry = geometry));
 
     const next = random(5);
     const run = { kind: null, start: 0, lane: 0, bit: 0, steps: null, from: new Vector3(-9, 7, 3), turned: TURNS.map(() => 0) };
@@ -246,9 +252,9 @@ export const crypto = {
         digits.forEach((digit, i) => {
           digit.visible = text[i] !== ' ';
           if (!digit.visible) return;
-          digit.geometry = figures[text[i]];
-          digit.children.forEach((twin) => (twin.geometry = digit.geometry));
+          swap(digit, figures[text[i]]);
         });
+        swap(unit, count === 1 ? bit : bits);
 
         keccak.position.y = -5.4 * smooth(0.66, 0.96, beat);
         ascon.position.y = -6 + 6 * smooth(0.86, 1.2, beat);

@@ -135,7 +135,8 @@ export const skills = {
     const rise = (x, y, color) => {
       if (x > EDGE) return;
       if (x < headX) {
-        put(solid, used, x, y, 0, LINE.solid, SWING + LINE.solid, LINE.depth);
+        // Slightly larger than the ends of the lines it connects, because the two may differ in colour.
+        put(solid, used, x, y, 0, LINE.solid, SWING + LINE.solid + 0.03, LINE.depth + 0.03);
         color.toArray(solid.instanceColor.array, used * 3);
         used += 1;
       } else if (x > headX + 4.6) {
