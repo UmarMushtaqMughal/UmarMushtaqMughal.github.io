@@ -73,6 +73,20 @@
         root.dataset.mode = window.filmMode();
         root.classList.toggle('can-film', canFilm);
         root.classList.toggle('film', !asked.has('text') && (smooth || (canFilm && asked.has('film'))));
+
+        // The film's files start to load before any other script has arrived. The build fills in their names.
+        const files = [/* film */];
+        if (root.classList.contains('film')) {
+          files.forEach(([kind, href]) => {
+            // Safari does not hand a preloaded file on to fetch(), so the model is fetched right here.
+            if (kind === 'model') window.filmModel = fetch(href);
+            else {
+              const link = document.createElement('link');
+              const use = kind === 'code' ? { rel: 'modulepreload' } : { rel: 'preload', as: 'image' };
+              document.head.append(Object.assign(link, { ...use, crossOrigin: 'anonymous', fetchPriority: 'low', href }));
+            }
+          });
+        }
       })();
     </script>
     <link rel="stylesheet" href="./src/style.css" />

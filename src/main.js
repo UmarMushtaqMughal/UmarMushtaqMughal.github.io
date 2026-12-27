@@ -28,7 +28,8 @@ function preloadImage(href) {
 nameVersionLink();
 
 if (root.classList.contains('film')) {
-  const bust = fetch(bustUrl).then((response) => response.json());
+  // On the built site the page itself has already asked for the model and the pictures.
+  const bust = (window.filmModel ?? fetch(bustUrl)).then((response) => response.json());
   [bustMapUrl, bustReliefUrl].forEach(preloadImage);
   import('./film.js')
     .then(({ startFilm }) => startFilm({ bust, onFailure: showText }))
