@@ -257,23 +257,23 @@ export function skinMaterial(shared, { shadows = false } = {}) {
         vec3 below = normalize(mix(n, face, 0.7));
 
         float light = arriving(vWorld, face);
-        vec3 spread = vec3(0.27, 0.11, 0.06);
+        vec3 spread = vec3(0.22, 0.11, 0.07);
         vec3 facing = vec3(dot(below, uKey), mix(dot(n, uKey), dot(below, uKey), 0.45), dot(n, uKey));
         vec3 key = clamp((facing + spread) / ((1.0 + spread) * (1.0 + 0.6 * spread)), 0.0, 1.0);
-        key *= pow(vec3(light), vec3(0.74, 1.0, 1.1));
-        vec3 open = pow(vec3(vOpen), vec3(0.8, 1.05, 1.15));
+        key *= pow(vec3(light), vec3(0.84, 1.0, 1.05));
+        vec3 open = pow(vec3(vOpen), vec3(0.95, 1.1, 1.15));
 
         vec3 lit = color * (uKeyColor * key + around(n) * open);
-        float behind = clamp(dot(n, uRim) * 0.75 + 0.25, 0.0, 1.0);
+        float behind = clamp(dot(n, uRim) * 0.88 + 0.12, 0.0, 1.0);
         float edge = pow(1.0 - max(dot(n, view), 0.0), 3.0);
-        lit += uRimColor * (color * behind * 0.8 + edge * behind * 0.55 * (1.0 - 0.4 * hairy)) * open;
+        lit += uRimColor * (color * behind + edge * behind * 0.6 * (1.0 - 0.4 * hairy)) * open;
 
         // Two layers of shine: a broad one from the skin, a tight one from the thin film of oil on it.
         vec3 h = normalize(view + uKey);
         float nh = max(dot(n, h), 0.0);
         float fresnel = 0.035 + 0.965 * pow(1.0 - max(dot(view, h), 0.0), 5.0);
-        float shine = (sheen(nh, 0.52) * 0.62 + sheen(nh, 0.30) * 0.38) * fresnel;
-        lit += uKeyColor * shine * max(dot(n, uKey), 0.0) * light * mix(2.1, 0.7, hairy) * vOpen;
+        float shine = (sheen(nh, 0.50) * 0.6 + sheen(nh, 0.28) * 0.4) * fresnel;
+        lit += uKeyColor * shine * max(dot(n, uKey), 0.0) * light * mix(3.0, 0.7, hairy) * vOpen;
 
         lit += uBitColor * (color + 0.05) * glow(vWorld, n, 0.2) * vOpen;
         gl_FragColor = vec4(expose(lit), 1.0);
@@ -485,6 +485,11 @@ export function eyeMaterial(shared, { shadows = false } = {}) {
         float fresnel = 0.03 + 0.97 * pow(1.0 - max(dot(cornea, view), 0.0), 5.0);
         float box = smoothstep(0.945, 0.965, dot(r, uKey));
         lit += (mirrored(vWorld, r) * fresnel * 0.9 + uKeyColor * box * 0.42 * light) * mix(0.35, 1.0, lids);
+        // One small bright spot next to the pupil, on the side of the lamp: without it eyes look dead.
+        vec3 lamp = uKey - view * dot(uKey, view);
+        vec3 spark = normalize(view + 0.23 * normalize(lamp + up * 0.35));
+        float awake = smoothstep(0.9958, 0.9976, dot(cornea, spark)) * smoothstep(-0.2, 0.3, dot(uKey, view));
+        lit += uKeyColor * awake * (0.22 + 0.4 * light) * smoothstep(0.1, 0.4, lids);
         lit += uBitColor * color * glow(vWorld, n, 0.2) * lids;
         gl_FragColor = vec4(expose(lit), 1.0);
         ${FINISH}
