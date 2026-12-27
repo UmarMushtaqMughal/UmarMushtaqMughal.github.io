@@ -78,7 +78,7 @@ export class Stage {
     const room = this.rooms[index];
     if (room.content) return room;
     room.content = room.definition.build(
-      new Kit({ ...room, size: room.definition.size, assets: this.assets }),
+      new Kit({ ...room, size: room.definition.size, assets: this.assets, view: this.view }),
     );
     return room;
   }
@@ -102,6 +102,7 @@ export class Stage {
     });
     const shown = group.visible;
     group.visible = true;
+    this.rooms[index].content.prepare?.(renderer);
     renderer.autoClear = false;
     renderer.setViewport(0, 0, 1, 1);
     renderer.render(group, camera);
@@ -124,6 +125,7 @@ export class Stage {
     this.lens = [this.camera.projectionMatrix.elements[8], this.camera.projectionMatrix.elements[9]];
 
     const reach = 2 * Math.tan((this.camera.fov * DEG) / 2);
+    this.reach = reach;
     const shot = (time, { focus, size, distance, yaw = 0, pitch = 0, roll = 0, frame, below = Infinity }) => {
       const area = frame ?? { width: 0.9, height: 0.84, x: 0, y: 0 };
       let fit = size
@@ -262,6 +264,7 @@ export class Stage {
       time: time - cue.start,
       pointer: this.pointer,
       camera: this.camera,
+      pixel: this.reach / this.renderer.domElement.height,
     };
   }
 
@@ -344,6 +347,9 @@ export class Stage {
     this.camera.updateMatrixWorld();
 
     this.background.copy(this.rooms[current].colors.wall);
+    this.rooms.forEach(({ group, content }) => {
+      if (group.visible) content.prepare?.(this.renderer);
+    });
     this.renderer.setClearColor(this.background, 1);
     this.renderer.render(this.scene, this.camera);
     return current;

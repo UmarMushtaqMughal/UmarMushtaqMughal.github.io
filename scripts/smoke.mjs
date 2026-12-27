@@ -89,6 +89,24 @@ async function playFilm(name, options) {
   console.log(`ok  film, ${name}: ${beats.length} rooms, ${titles.length} cards`);
 }
 
+/** Lets the film play by itself, then takes over with the mouse wheel. */
+async function playByItself() {
+  const { page, problems, close } = await open('?film&debug', DESKTOP);
+  await page.waitForFunction(() => window.film?.complete, null, { timeout: 180_000 });
+  const moment = () => page.evaluate(() => ({ playing: window.film.playing, time: window.film.playhead }));
+  await page.click('#play');
+  await page.waitForFunction(() => window.film.playhead > 0.2, null, { timeout: 60_000 });
+  assert.equal((await moment()).playing, true, 'the film should be playing');
+  await page.mouse.wheel(0, 40);
+  await page.waitForFunction(() => !window.film.playing, null, { timeout: 30_000 });
+  const { time } = await moment();
+  await page.waitForTimeout(500);
+  assert.equal((await moment()).time, time, 'the film should stand still after the visitor scrolled');
+  assert.deepEqual(problems, []);
+  await close();
+  console.log('ok  film, playing by itself');
+}
+
 async function readText(name, path, options, prepare) {
   const { page, problems, close } = await open(path, options, prepare);
   const report = await page.evaluate((rooms) => {
@@ -113,6 +131,7 @@ async function readText(name, path, options, prepare) {
 try {
   await playFilm('desktop', DESKTOP);
   await playFilm('phone', PHONE);
+  await playByItself();
   await readText('desktop', '?text', DESKTOP);
   await readText('narrow phone', '?text', { ...PHONE, viewport: { width: 320, height: 568 } });
   await readText('reduced motion', '', { ...DESKTOP, reducedMotion: 'reduce' });

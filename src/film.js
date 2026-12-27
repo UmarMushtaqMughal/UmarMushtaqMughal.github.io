@@ -1,7 +1,9 @@
 import { Color, LinearMipmapLinearFilter, NoColorSpace, TextureLoader } from 'three';
-import portraitUrl from './assets/portrait.webp';
+import bustMapUrl from './assets/bust.webp';
+import bustReliefUrl from './assets/bust-relief.webp';
 import { Card } from './cards.js';
 import { clamp, damp, lerp, smooth } from './lib/math.js';
+import { Pace, readingTime } from './lib/pace.js';
 import { ROOMS } from './stage/rooms/index.js';
 import { Stage } from './stage/stage.js';
 
@@ -68,6 +70,9 @@ class Film {
     this.planToggle = document.getElementById('plan-toggle');
     this.frame = [document.querySelector('.bar'), this.plan, this.planToggle];
     this.themeColor = document.querySelector('meta[name="theme-color"]');
+    this.playButton = document.getElementById('play');
+    this.playing = false;
+    this.playhead = 0;
     this.running = new AbortController();
     this.sections = ROOMS.map(({ id }) => document.getElementById(id));
     this.palettes = this.sections.map((section) => {
@@ -131,6 +136,7 @@ class Film {
     const screen = { width: view.width, height: view.safeHeight, focusX: view.width / 2, focusY: view.safeHeight / 2 };
 
     let start = 0;
+    const reading = [];
     this.cues = ROOMS.map((definition, i) => {
       const cards = this.cards[i];
       cards.forEach((card) => card.measure(screen));
@@ -145,7 +151,14 @@ class Film {
         beatLength: definition.beat ?? pace.beat,
         frames: groups.map((group) => this.frameBeside(group, view)),
       });
-      groups.forEach((group, beat) => group.forEach((card, n) => card.schedule(cue, beat, n * 0.09)));
+      groups.forEach((group, beat) => {
+        group.forEach((card, n) => card.schedule(cue, beat, n * 0.09));
+        reading.push({
+          from: cue.beat(beat) + 0.08 * cue.beatLength,
+          to: cue.beat(beat) + 0.74 * cue.beatLength,
+          seconds: i === 0 ? 1.5 : readingTime(group.map(({ element }) => element.textContent).join(' ')),
+        });
+      });
       start = cue.end;
       return cue;
     });
@@ -166,7 +179,11 @@ class Film {
       if (!title) return;
       title.measure(screen);
       title.announce(this.stage.vias[i - 1].time, this.cues[i]);
+      reading.push({ from: title.enter[1] - 0.12, to: title.leave[0] + 0.08, seconds: readingTime(title.element.textContent) * 0.6 });
     });
+    this.pace = new Pace(reading);
+    const minutes = Math.max(1, Math.round(this.pace.duration(0, this.length) / 60));
+    this.playButton.title = `Plays the whole film by itself, about ${minutes} minutes`;
     this.settled = false;
   }
 
@@ -176,8 +193,9 @@ class Film {
     this.stage.renderer.setPixelRatio(Math.min(window.devicePixelRatio, limit) * this.ratio);
   }
 
+  /** Where the film wants to be: at the scroll position, or at the playhead while it plays by itself. */
   get target() {
-    return clamp(window.scrollY / this.unit, 0, this.length);
+    return this.playing ? this.playhead : clamp(window.scrollY / this.unit, 0, this.length);
   }
 
   /** Everything the film listens to, until it stops. */
@@ -204,8 +222,7 @@ class Film {
       const place = this.time / this.length;
       this.glide = null;
       this.layout();
-      window.scrollTo({ top: place * this.length * this.unit, behavior: 'instant' });
-      this.time = this.target;
+      this.seek(place * this.length);
     });
 
     this.on(document, 'click', (event) => {
@@ -230,6 +247,20 @@ class Film {
       if (event.key !== 'Escape' || !this.plan.classList.contains('is-open')) return;
       this.openPlan(false);
       this.planToggle.focus();
+    });
+
+    // The film can play by itself. Whoever scrolls, taps or presses a key takes over again.
+    this.on(document, 'click', (event) => {
+      if (event.target.closest('[data-play]')) this.playByItself(!this.playing);
+    });
+    ['wheel', 'touchstart', 'pointerdown'].forEach((type) => {
+      this.on(window, type, (event) => {
+        if (!event.target.closest?.('[data-play], .plan, .plan-toggle')) this.playByItself(false);
+      });
+    });
+    this.on(document, 'keydown', (event) => {
+      const steers = ['PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key);
+      if (steers || (event.key === ' ' && !event.target.closest('button'))) this.playByItself(false);
     });
 
     // The space bar, the page keys and presenter remotes go from card to card.
@@ -265,8 +296,45 @@ class Film {
 
   seek(time) {
     this.glide = null;
-    window.scrollTo({ top: time * this.unit, behavior: 'instant' });
+    this.playhead = time;
+    this.scrollTo(time);
     this.time = this.target;
+  }
+
+  scrollTo(time) {
+    window.scrollTo({ top: time * this.unit, behavior: 'instant' });
+    this.placed = window.scrollY;
+  }
+
+  /** Starts or stops the film playing by itself. At the end it starts over. */
+  async playByItself(playing) {
+    if (playing && this.target > this.length - 0.3) await this.jump(0);
+    if (playing === this.playing) return;
+    this.playing = playing;
+    this.glide = null;
+    this.playButton.classList.toggle('is-playing', playing);
+    this.playButton.querySelector('span').textContent = playing ? 'Pause' : 'Play';
+    if (!playing) {
+      this.awake?.then((lock) => lock?.release());
+      this.awake = null;
+      return;
+    }
+    // Phones switch their screen off when nobody touches it. Not during the film.
+    this.awake = navigator.wakeLock?.request('screen').catch(() => null);
+    this.openPlan(false);
+    this.placed = window.scrollY;
+    this.playhead = clamp(window.scrollY / this.unit, 0, this.length);
+  }
+
+  playAlong(dt) {
+    // Someone moved the page in another way, with the scroll bar for example.
+    if (Math.abs(window.scrollY - this.placed) > 4) {
+      this.playByItself(false);
+      return;
+    }
+    this.playhead = Math.min(this.length, this.pace.advance(this.playhead, dt));
+    this.scrollTo(this.playhead);
+    if (this.playhead >= this.length) this.playByItself(false);
   }
 
   /** Plays on to the next stop, or back to the previous one. */
@@ -283,7 +351,7 @@ class Film {
   playOn() {
     const { from, to, begin, end } = this.glide;
     const time = lerp(from, to, smooth(begin, end, this.clock));
-    window.scrollTo({ top: time * this.unit, behavior: 'instant' });
+    this.scrollTo(time);
     if (this.clock >= end) this.glide = null;
   }
 
@@ -311,6 +379,13 @@ class Film {
 
   enterRoom(index) {
     const wall = `#${this.palettes[index].wall.getHexString()}`;
+    // The portrait asks more of a computer than any other room. What it could not do there, it may well do here.
+    if (this.room === 0 && this.ratio < 1) {
+      this.ratio = 1;
+      this.frames = 0;
+      this.slow = 0;
+      this.setRatio();
+    }
     this.room = index;
     // Only what stands outside the rooms takes on their colours. Restyling the whole page would cost a frame.
     this.frame.forEach((element) => {
@@ -334,7 +409,8 @@ class Film {
 
   step(dt) {
     this.clock += dt;
-    if (this.glide) this.playOn();
+    if (this.playing) this.playAlong(dt);
+    else if (this.glide) this.playOn();
     const { target } = this;
     this.time = Math.abs(target - this.time) < 0.0004 ? target : damp(this.time, target, 7.5, dt);
     const room = this.stage.render({ time: this.time, clock: this.clock, dt, pointer: this.pointer });
@@ -378,6 +454,7 @@ class Film {
   /** Ends the film and hands the page back as plain, readable text. */
   stop() {
     this.stage.renderer.setAnimationLoop(null);
+    this.playByItself(false);
     this.running.abort();
     this.openPlan(false);
     this.cut.hidden = true;
@@ -387,29 +464,36 @@ class Film {
   }
 }
 
-/** `reliefOnItsWay` is the download of the face's geometry, which starts before this file has arrived. */
-async function loadAssets(reliefOnItsWay) {
-  const [relief, portrait] = await Promise.all([
-    reliefOnItsWay,
-    new TextureLoader().loadAsync(portraitUrl),
+/** `bustOnItsWay` is the download of the bust's geometry, which starts before this file has arrived. */
+async function loadAssets(bustOnItsWay) {
+  const loader = new TextureLoader();
+  const [bust, bustMap, bustRelief] = await Promise.all([
+    bustOnItsWay,
+    loader.loadAsync(bustMapUrl),
+    loader.loadAsync(bustReliefUrl),
     document.fonts.ready,
   ]);
-  portrait.colorSpace = NoColorSpace;
-  portrait.premultiplyAlpha = true;
-  portrait.minFilter = LinearMipmapLinearFilter;
-  portrait.anisotropy = 4;
-  return { relief, portrait };
+  [bustMap, bustRelief].forEach((texture) => {
+    texture.colorSpace = NoColorSpace;
+    texture.minFilter = LinearMipmapLinearFilter;
+    texture.anisotropy = 4;
+  });
+  return { bust, bustMap, bustRelief };
 }
 
-export async function startFilm({ relief, onFailure }) {
+export async function startFilm({ bust, onFailure }) {
   history.scrollRestoration = 'manual';
-  const film = new Film(await loadAssets(relief));
+  const film = new Film(await loadAssets(bust));
   film.canvas.addEventListener('webglcontextlost', () => {
     film.stop();
     onFailure();
   });
   const opening = film.find(location.hash);
   if (opening > 0) film.seek(film.cues[opening].beat(0) + 0.28);
-  if (new URLSearchParams(location.search).has('debug')) window.film = film;
-  await film.play();
+  const asked = new URLSearchParams(location.search);
+  if (asked.has('debug')) window.film = film;
+  const complete = film.play();
+  // An address with ?play starts the film right away, for a screen at a stand or a link in a message.
+  if (asked.has('play')) setTimeout(() => film.playByItself(true), 3200);
+  await complete;
 }

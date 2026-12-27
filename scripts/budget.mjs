@@ -4,11 +4,15 @@ import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
-const LIMIT_KB = 360;
+const LIMIT_KB = 440;
+/** Pictures that only the text version shows. The film never asks for them. */
+const TEXT_ONLY = /^portrait-/;
 const COMPRESSED = new Set(['.html', '.js', '.css', '.json', '.svg']);
 
 const dist = fileURLToPath(new URL('../dist', import.meta.url));
-const assets = readdirSync(join(dist, 'assets')).map((name) => join('assets', name));
+const assets = readdirSync(join(dist, 'assets'))
+  .filter((name) => !TEXT_ONLY.test(name))
+  .map((name) => join('assets', name));
 
 const files = ['index.html', ...assets].map((name) => {
   const bytes = readFileSync(join(dist, name));

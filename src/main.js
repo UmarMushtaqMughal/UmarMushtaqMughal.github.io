@@ -1,5 +1,6 @@
-import portraitUrl from './assets/portrait.webp';
-import reliefUrl from './assets/portrait-relief.json?url';
+import bustUrl from './assets/bust.json?url';
+import bustMapUrl from './assets/bust.webp';
+import bustReliefUrl from './assets/bust-relief.webp';
 
 const root = document.documentElement;
 
@@ -27,10 +28,10 @@ function preloadImage(href) {
 nameVersionLink();
 
 if (root.classList.contains('film')) {
-  const relief = fetch(reliefUrl).then((response) => response.json());
-  preloadImage(portraitUrl);
+  const bust = fetch(bustUrl).then((response) => response.json());
+  [bustMapUrl, bustReliefUrl].forEach(preloadImage);
   import('./film.js')
-    .then(({ startFilm }) => startFilm({ relief, onFailure: showText }))
+    .then(({ startFilm }) => startFilm({ bust, onFailure: showText }))
     .catch((error) => {
       console.error(error);
       showText();

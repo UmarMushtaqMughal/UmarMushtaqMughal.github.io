@@ -1,10 +1,10 @@
 import { Color, Vector3 } from 'three';
 import { clamp, easeOut, hop, lerp, ramp, random, smooth, Spring, TAU } from '../../lib/math.js';
 import { balloonGeometry } from '../balloon.js';
+import { blinking, bustFigure } from '../bust/bust.js';
 import { commit, put, putTurned } from '../kit.js';
 import { lettering } from '../lettering.js';
 import { PAWN, pawnGeometry } from '../pawn.js';
-import { portraitFigure } from '../portrait.js';
 import { addTraces } from '../traces.js';
 
 /** The hall: people stand in arcs around the stage. */
@@ -174,7 +174,7 @@ export const acm = {
 
     const sign = kit.monument('ACM', { size: 2.9, depth: 0.6, tracking: 0.09, z: 0.75, color: colors.plate });
 
-    const speaker = portraitFigure(kit, 2.5);
+    const { figure: speaker, bust } = bustFigure(kit, 2.5);
     speaker.position.set(0, DECK.y + 0.62, -5.3);
     kit.group.add(speaker);
 
@@ -394,9 +394,17 @@ export const acm = {
         commit(stage, true);
         sign.position.set(cx, cy + half + rim, sign.position.z);
 
-        speaker.rotation.y = clamp(flight.x * 0.07, -0.35, 0.35) + pointer.x * 0.12;
-        speaker.rotation.x = 0.04 + Math.sin(clock * 0.9) * 0.02;
-        speaker.position.y = DECK.y + 0.62 + Math.sin(clock * 1.3) * 0.02;
+        // He looks after the bit as it is handed through the crowd.
+        const look = clamp(flight.x * 3.2 + pointer.x * 6, -26, 26);
+        speaker.rotation.y = look * 0.012;
+        bust.setPose({
+          yaw: look,
+          pitch: -5 + Math.sin(clock * 0.9) * 2.5,
+          roll: Math.sin(clock * 0.7) * 1.5,
+          gaze: [look * 0.4, -4],
+          blink: blinking(clock),
+          breath: 0.5 + 0.5 * Math.sin(clock * 1.3),
+        });
 
         spot(ride.from, a);
         spot(ride.to, b);

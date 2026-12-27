@@ -16,11 +16,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import etch from '../../assets/portrait-etch.json';
 import { clamp, curve, easeIn, easeOut, hop, lerp, ramp, random, smooth, Spring, TAU } from '../../lib/math.js';
 import { RED } from '../bit.js';
+import { blinking, bustFigure } from '../bust/bust.js';
 import { commit, put, putTurned } from '../kit.js';
 import { Labels } from '../labels.js';
 import { Miniatures } from '../miniatures.js';
 import { DITHER } from '../paint.js';
-import { portraitFigure } from '../portrait.js';
 import { addTraces } from '../traces.js';
 
 /** The floorplan from the corner of the page, built in full. Its origin is the top of the base plate. */
@@ -290,7 +290,7 @@ export const contact = {
     blocks.forEach((_, i) => labels.mesh.setColorAt(i, palette[i].ink));
 
     const miniatures = new Miniatures(kit, chip);
-    const figure = portraitFigure(kit, 1.72, 4);
+    const { figure, bust } = bustFigure(kit, 1.72);
     chip.add(figure);
     const springs = blocks.map(() => new Spring({ stiffness: 150, damping: 10 }));
 
@@ -346,7 +346,7 @@ export const contact = {
     let running = 0;
 
     return {
-      update({ clock, dt, lead, through, tail }) {
+      update({ clock, dt, lead, through, tail, pointer }) {
         since = lead > POP ? since + dt : 0;
         running = tail >= DROP[1] ? running + dt : 0;
         pulse(running, running > 0);
@@ -411,6 +411,8 @@ export const contact = {
         commit(floorplan);
         labels.commit();
         miniatures.commit();
+        const look = Math.sin(clock * 0.45) * 16 + pointer.x * 18;
+        bust.setPose({ yaw: look, pitch: 9, gaze: [look * 0.4, 5], blink: blinking(clock), breath: 0.5 + 0.5 * Math.sin(clock * 1.3) });
 
         const drawn = lead >= LANDED ? travel : 0;
         geometry.setDrawRange(0, Math.floor(drawn * WIRE.segments) * WIRE.sides * 6);

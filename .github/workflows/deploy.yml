@@ -23,7 +23,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Check the cache and crypto models
+      - name: Run the tests
         run: npm test
       - run: npm run build
       - name: Check the download size

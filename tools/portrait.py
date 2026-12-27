@@ -1,17 +1,16 @@
-"""Turn a front-facing photo into the site's 3D portrait.
+"""Turn a front-facing photo into the site's two flat pictures. The 3D bust is a separate model.
 
     python -m venv .venv
     .venv/Scripts/pip install onnxruntime pillow numpy scipy opencv-python-headless
     .venv/Scripts/python tools/portrait.py path/to/photo.jpg
 
 Steps: cut the person out (MODNet), remove the wall light mixed into the edge pixels,
-estimate depth (Depth Anything V2 small), then write three files to src/assets:
+then write two files to src/assets:
 
-    portrait.webp        colour + transparency
-    portrait-relief.json depth grid that src/stage/portrait.js turns into a mesh
+    portrait.webp        colour + transparency, for the text version
     portrait-etch.json   1-bit version engraved on the finished chip
 
-Both models are Apache-2.0 and are downloaded once into tools/.models (about 120 MB).
+The model is Apache-2.0 and is downloaded once into tools/.models (about 25 MB).
 The photo should have a plain, light background and show head and shoulders.
 """
 from __future__ import annotations
@@ -31,24 +30,18 @@ from scipy import ndimage
 ROOT = Path(__file__).resolve().parent
 MODELS = ROOT / ".models"
 ASSETS = ROOT.parent / "src" / "assets"
-MODEL_URLS = {
-    "modnet.onnx": "https://huggingface.co/Xenova/modnet/resolve/main/onnx/model.onnx",
-    "depth_anything_v2_small.onnx": (
-        "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model.onnx"
-    ),
-}
+MODEL_URL = "https://huggingface.co/Xenova/modnet/resolve/main/onnx/model.onnx"
 
-GRID_WIDTH = 132          # vertices across the relief
 TEXTURE_MAX = 860         # longest texture side in pixels
 ETCH_WIDTH = 120          # 1-bit engraving width in pixels
 
 
-def model(name: str) -> ort.InferenceSession:
-    path = MODELS / name
+def matting_model() -> ort.InferenceSession:
+    path = MODELS / "modnet.onnx"
     if not path.exists():
         MODELS.mkdir(parents=True, exist_ok=True)
-        print(f"downloading {name}")
-        urllib.request.urlretrieve(MODEL_URLS[name], path)
+        print("downloading MODNet")
+        urllib.request.urlretrieve(MODEL_URL, path)
     return ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
 
 
@@ -63,7 +56,7 @@ def square_resize(array: np.ndarray, size: int) -> np.ndarray:
 
 
 def matte(image: np.ndarray) -> np.ndarray:
-    net = model("modnet.onnx")
+    net = matting_model()
     tensor = (square_resize(image, 1024) * 2 - 1).transpose(2, 0, 1)[None].astype(np.float32)
     prediction = net.run(None, {net.get_inputs()[0].name: tensor})[0][0, 0]
     return cv2.resize(prediction, image.shape[1::-1], interpolation=cv2.INTER_CUBIC).clip(0, 1)
@@ -109,50 +102,6 @@ def grade(colour: np.ndarray) -> np.ndarray:
     return curved.clip(0, 1)
 
 
-def depth(image: np.ndarray, alpha: np.ndarray) -> np.ndarray:
-    net = model("depth_anything_v2_small.onnx")
-    mean = np.array([0.485, 0.456, 0.406], np.float32)
-    std = np.array([0.229, 0.224, 0.225], np.float32)
-    layers = []
-    for size in (518, 1022):
-        tensor = ((square_resize(image, size) - mean) / std).transpose(2, 0, 1)[None]
-        raw = np.squeeze(net.run(None, {net.get_inputs()[0].name: tensor.astype(np.float32)})[0])
-        big = cv2.resize(raw, image.shape[1::-1], interpolation=cv2.INTER_CUBIC)
-        inside = big[alpha > 0.9]
-        layers.append((big - np.median(inside)) / (np.percentile(inside, 95) - np.percentile(inside, 5)))
-    merged = layers[0] * 0.35 + layers[1] * 0.65
-
-    # The net drops to wall depth at the outline. Carry the interior outward instead.
-    solid = ndimage.binary_erosion(alpha > 0.9, iterations=5)
-    _, nearest = ndimage.distance_transform_edt(~solid, return_indices=True)
-    return cv2.GaussianBlur(merged[nearest[0], nearest[1]].astype(np.float32), (0, 0), 2.2)
-
-
-def flatten_chest(z: np.ndarray, alpha: np.ndarray) -> np.ndarray:
-    """A close camera makes the chest swell toward the lens. Level it with the chin."""
-    rows = np.arange(z.shape[0], dtype=np.float32)
-    height = np.array([np.average(z[r], weights=alpha[r] + 1e-6) for r in range(z.shape[0])])
-    widths = alpha.sum(1)
-    top = int(np.argmax(widths > 20))
-    head_width = widths[top : top + 260].max()
-    shoulders = int(np.argmax(widths > head_width * 1.35))
-    reference = float(np.median(height[top + 60 : shoulders]))
-    excess = np.where(rows > shoulders - 30, np.maximum(height - reference, 0), 0)
-    excess = ndimage.gaussian_filter1d(excess, 30) * 0.9
-    return z - excess[:, None].astype(np.float32)
-
-
-def encode_grid(values: np.ndarray, mask: np.ndarray) -> str:
-    """Quantise to 10 bits, predict each cell from its neighbours, store residuals as int16."""
-    quantised = np.round(values * 1023).astype(np.int32)
-    residual = quantised.copy()
-    residual[:, 1:] -= quantised[:, :-1]
-    residual[1:, :] -= quantised[:-1, :]
-    residual[1:, 1:] += quantised[:-1, :-1]
-    packed_mask = np.packbits(mask.astype(np.uint8).ravel())
-    return base64.b64encode(residual.astype("<i2").tobytes() + packed_mask.tobytes()).decode()
-
-
 def etch(colour: np.ndarray, alpha: np.ndarray, box: tuple[int, int, int, int]) -> dict:
     """Atkinson dither to 1 bit, the way a laser engraves a photo."""
     x0, y0, x1, y1 = box
@@ -190,7 +139,6 @@ def main() -> None:
     soft = matte(image)
     colour, alpha = cut_out(image, soft)
     colour = grade(colour)
-    relief = flatten_chest(depth(image, alpha), alpha)
 
     rows, cols = np.where(alpha > 0.05)
     x0, x1 = max(cols.min() - 6, 0), min(cols.max() + 7, image.shape[1])
@@ -206,20 +154,6 @@ def main() -> None:
         texture = texture.resize((round(crop_width * scale), round(crop_height * scale)), Image.LANCZOS)
     texture.save(ASSETS / "portrait.webp", quality=84, alpha_quality=92, method=6, exact=True)
 
-    grid = (GRID_WIDTH, round(GRID_WIDTH * crop_height / crop_width))
-    z = cv2.resize(relief[crop], grid, interpolation=cv2.INTER_AREA)
-    cover = cv2.resize(alpha[crop].astype(np.float32), grid, interpolation=cv2.INTER_AREA)
-    inside = cover > 0.02
-    low, high = z[inside].min(), z[inside].max()
-    normalised = ((z - low) / (high - low)).clip(0, 1)
-    keep = ndimage.binary_dilation(inside, iterations=1)
-    (ASSETS / "portrait-relief.json").write_text(json.dumps({
-        "columns": grid[0],
-        "rows": grid[1],
-        "aspect": round(crop_width / crop_height, 5),
-        "data": encode_grid(normalised, keep),
-    }))
-
     head = int(alpha[y0 : y0 + 330].sum(1).max())
     centre = int(np.average(np.arange(alpha.shape[1]), weights=alpha[y0 : y0 + 330].sum(0)))
     half = round(head * 0.95)
@@ -227,9 +161,9 @@ def main() -> None:
     engraving = etch(colour, alpha, (centre - half, y0 - 6, centre + half, bottom))
     (ASSETS / "portrait-etch.json").write_text(json.dumps(engraving))
 
-    for name in ("portrait.webp", "portrait-relief.json", "portrait-etch.json"):
+    for name in ("portrait.webp", "portrait-etch.json"):
         print(f"{name:<22} {(ASSETS / name).stat().st_size / 1024:7.1f} KB")
-    print("texture", texture.size, "grid", grid, "etch", engraving["width"], engraving["height"])
+    print("texture", texture.size, "etch", engraving["width"], engraving["height"])
 
 
 if __name__ == "__main__":

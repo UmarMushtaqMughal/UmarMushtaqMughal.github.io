@@ -52,6 +52,8 @@ export class Shell {
     geometry.setAttribute('normal', new BufferAttribute(normals, 3));
     geometry.setIndex(index);
     this.mesh = new Mesh(geometry, wallMaterial(uniforms));
+    // Walls come last, so only the parts that stay visible are painted.
+    this.mesh.renderOrder = 5;
     this.mesh.frustumCulled = false;
     this.mesh.matrixAutoUpdate = false;
   }

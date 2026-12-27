@@ -25,7 +25,7 @@ export function roomUniforms(colors) {
     uMin: { value: new Vector3() },
     uMax: { value: new Vector3() },
     uPool: { value: new Vector4(0, 5, 0, 11) },
-    uGlow: { value: [new Vector4(), new Vector4()] },
+    uGlow: { value: [new Vector4(0, 0, 0, 0), new Vector4(0, 0, 0, 0)] },
     uGlowColor: { value: [new Color(), new Color()] },
     uHole: { value: new Vector2() },
     uSun: { value: SUN },

@@ -47,12 +47,13 @@ export function commit(mesh, colors = false) {
 
 /** Everything a room needs to build its objects in the room's own colours. */
 export class Kit {
-  constructor({ group, uniforms, colors, size, assets }) {
+  constructor({ group, uniforms, colors, size, assets, view }) {
     this.group = group;
     this.uniforms = uniforms;
     this.colors = colors;
     this.size = size;
     this.assets = assets;
+    this.view = view;
   }
 
   paint(options) {
