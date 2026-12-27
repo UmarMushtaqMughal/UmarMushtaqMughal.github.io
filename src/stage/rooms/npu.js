@@ -1,5 +1,6 @@
 import { Color } from 'three';
 import { clamp, hop, lerp, random, smooth } from '../../lib/math.js';
+import { BEAT } from '../../lib/tempo.js';
 import { commit, put } from '../kit.js';
 import { Labels } from '../labels.js';
 import { lettering } from '../lettering.js';
@@ -13,9 +14,9 @@ const CPU = { x: -5, top: 1.3, half: 1.5, pitch: 0.33 };
 const TALLEST = 2.5;
 
 /** One clock in seconds, and the length of one round: long enough for the CPU to do the same job alone. */
-const STEP = 0.11;
-const ROUND = 68;
-const PASSES = [10, 27, 44];
+const STEP = BEAT / 4;
+const ROUND = 80;
+const PASSES = [12, 28, 44, 60];
 
 const column = (j) => ARRAY.x + (j - (N - 1) / 2) * PITCH;
 const row = (i) => (i - (N - 1) / 2) * PITCH;
@@ -150,8 +151,8 @@ export const npu = {
         const from = CPU.x + CPU.half;
         const to = ARRAY.x - board / 2;
         put(parts, 3, (from + to) / 2, ARRAY.top - 0.16, 0, (to - from) * bridge + 1e-4, 0.24 * bridge + 1e-4, 1.9 * bridge + 1e-4);
-        const valid = step > 1.5 && step < 9 ? 1 : 0;
-        const ready = step > 5 && step < 9 ? 1 : 0;
+        const valid = step > 3 && step < 11 ? 1 : 0;
+        const ready = step > 7 && step < 11 ? 1 : 0;
         [valid, ready].forEach((on, k) => {
           const size = (0.2 + on * 0.16) * bridge + 1e-4;
           put(parts, 4 + k, k ? to - 0.22 : from + 0.22, ARRAY.top + 0.1 + size / 2, k ? -0.7 : 0.7, size);
@@ -183,7 +184,7 @@ export const npu = {
           index += 1;
         }
         // The CPU has one multiplier, so it needs a clock for every single cell.
-        const done = step >= 66 ? 0 : step;
+        const done = step >= ROUND - 4 ? 0 : step;
         for (let k = 0; k < N * N; k += 1) {
           const filled = clamp(done - k);
           const x = CPU.x + ((k % N) - (N - 1) / 2) * CPU.pitch;
@@ -210,25 +211,25 @@ export const npu = {
           position.set(column(f), top + height, row(f));
         };
 
-        if (step < 7) {
+        if (step < 9) {
           position.set(gate, top, 0);
-        } else if (step < 10) {
+        } else if (step < 12) {
           // Across the bridge and onto the first cell of the wave.
-          const f = smooth(7, 10, step);
+          const f = smooth(9, 12, step);
           onCell(0);
           position.set(lerp(gate, position.x, f), lerp(top, position.y, f) + hop(f) * 1.3, lerp(0, position.z, f));
-        } else if (step < 25) {
-          onCell((step - 10) / 2);
-        } else if (step < 36) {
-          const f = smooth(25, 36, step);
+        } else if (step < 27) {
+          onCell((step - 12) / 2);
+        } else if (step < 38) {
+          const f = smooth(27, 38, step);
           onCell(last);
           position.set(lerp(position.x, CPU.x, f), lerp(position.y, CPU.top + 0.5, f) + hop(f) * 3.4, lerp(position.z, 0, f));
         } else {
           const k = Math.min(63, Math.floor(step));
           const x = CPU.x + ((k % N) - (N - 1) / 2) * CPU.pitch;
           const z = (Math.floor(k / N) - (N - 1) / 2) * CPU.pitch;
-          const leave = smooth(65, ROUND, step);
-          const settle = smooth(36, 38, step);
+          const leave = smooth(65, 70, step);
+          const settle = smooth(38, 40, step);
           position.set(
             lerp(lerp(CPU.x, x, settle), gate, leave),
             lerp(CPU.top + 0.5, top, leave),

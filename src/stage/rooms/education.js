@@ -138,6 +138,8 @@ export const education = {
   sun: 0.55,
   lead: 1.2,
   tail: 1.05,
+  /** The cap pops up on the third beat. */
+  hits: (cue) => [[2, cue.in(0.45)]],
 
   camera(cue, shot, view) {
     const cap = { focus: [0, view.mode === 'tall' ? 4.6 : 4.35, 0], size: view.mode === 'tall' ? [6, 6] : [7.3, 7.6] };

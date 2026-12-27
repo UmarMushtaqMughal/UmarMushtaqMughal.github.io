@@ -1,6 +1,7 @@
 import { Color, Group, Vector3 } from 'three';
 import { clamp, easeIn, easeOut, hop, lerp, ramp, random, smooth, TAU } from '../../lib/math.js';
 import { ASCON_ROTATIONS, asconRound, avalanche, keccakRound, randomLane } from '../../lib/sponge.js';
+import { BEAT } from '../../lib/tempo.js';
 import { RED } from '../bit.js';
 import { commit, putTurned } from '../kit.js';
 import { lettering } from '../lettering.js';
@@ -19,11 +20,11 @@ const KECCAK = { lanes: 25, round: keccakRound, front: 24, spread: 14 };
 const ASCON = { lanes: 5, round: asconRound, front: 4, spread: 5 };
 
 /** One run of the experiment in seconds: one bit is flipped, then the rounds spread the difference. */
-const FLIP = 1.1;
-const ROUND = 1;
+const FLIP = BEAT * 2;
+const ROUND = BEAT * 2;
 const ROUNDS = 5;
-const CLEAR = FLIP + ROUND * (ROUNDS + 1) + 0.4;
-const RUN = CLEAR + 0.7;
+const CLEAR = FLIP + ROUND * (ROUNDS + 1) + BEAT;
+const RUN = CLEAR + BEAT;
 
 /** Any number of steps on a wheel, as the shorter way round. */
 const nearest = (steps) => steps - BITS * Math.round(steps / BITS);
@@ -164,7 +165,9 @@ export const crypto = {
         // The hardware changes over from Keccak to ASCON between the two cards.
         const change = smooth(0.72, 1.14, beat);
         const kind = change > 0.5 ? ASCON : KECCAK;
-        if (run.kind !== kind || clock - run.start > RUN) begin(kind, clock);
+        // Every run begins on a beat.
+        const wait = kind === KECCAK ? RUN : BEAT;
+        if (run.kind !== kind || clock < run.start || clock - run.start >= RUN) begin(kind, Math.floor(clock / wait) * wait);
         const time = clock - run.start;
         const flat = kind === ASCON;
         shape.change = change;

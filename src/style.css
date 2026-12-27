@@ -251,6 +251,17 @@ a {
   font-weight: 700;
 }
 
+/* A word with a hyphen that stays in one piece. */
+.whole {
+  white-space: nowrap;
+}
+
+/* What the film says instead of the whole card. */
+.card__line {
+  display: none;
+  text-wrap: balance;
+}
+
 .card__note {
   color: var(--plate-soft);
   font-size: 15px;
@@ -432,6 +443,44 @@ a {
   clip-path: polygon(0 0, 36% 0, 36% 100%, 64% 100%, 64% 0, 100% 0, 100% 100%, 0 100%);
 }
 
+/* The sound of the film. The button is only there while the film plays. */
+.bar__sound {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px 9px 13px;
+  background: var(--wall);
+  border: 0;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 2px var(--ink);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.playing .bar__sound {
+  display: flex;
+}
+
+.bar__sound svg {
+  width: 16px;
+  height: 14px;
+  fill: currentColor;
+}
+
+/* The browser wants a click before it plays any sound. */
+.bar__sound.is-asking {
+  background: var(--red);
+  box-shadow: none;
+  color: #fff;
+}
+
+.bar__sound:not(.is-muted) .is-quiet,
+.bar__sound.is-muted .is-loud {
+  display: none;
+}
+
 /* Hero */
 
 .hero__name {
@@ -593,7 +642,7 @@ html:not(.film) :is(.title p, .card__note, .plan__text, .card__link[href='#start
   transition: color 0.35s;
 }
 
-.film :is(.bar__link--strong, .bar__play) {
+.film :is(.bar__link--strong, .bar__play, .bar__sound) {
   transition:
     color 0.35s,
     background-color 0.35s,
@@ -631,8 +680,9 @@ html:not(.film) :is(.title p, .card__note, .plan__text, .card__link[href='#start
   color: #f1ede6;
 }
 
+/* The last limit leaves room for the text below the name in low windows. */
 .film .hero__name {
-  font-size: min(12.6vw, 22svh);
+  font-size: min(12.6vw, 22svh, (100svh - 344px) / 2.5);
 }
 
 .film .hero__text {
@@ -642,29 +692,43 @@ html:not(.film) :is(.title p, .card__note, .plan__text, .card__link[href='#start
 .film .hero__cue {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 18px;
   margin-top: 26px;
   font-weight: 700;
+}
+
+.hero__cue button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 20px 13px 18px;
+  background: var(--red);
+  border: 0;
+  border-radius: 4px;
+  color: #fff;
+  font: inherit;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.hero__cue button:hover {
+  background: #c80d22;
 }
 
 .hero__cue i {
   flex: none;
   width: 16px;
-  height: 16px;
-  background: var(--red);
+  height: 18px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 
-.hero__cue button {
-  padding: 4px 0;
-  background: none;
-  border: 0;
-  color: inherit;
-  font: inherit;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
-  cursor: pointer;
-  pointer-events: auto;
+.hero__cue small {
+  display: block;
+  font-size: 15px;
+  font-weight: 400;
 }
 
 /* Film: titles */
@@ -722,6 +786,24 @@ html:not(.film) :is(.title p, .card__note, .plan__text, .card__link[href='#start
 
 .film .card[data-slot='right'] {
   right: var(--edge);
+}
+
+/* While the film plays, a card is a headline and one line. Only the last one keeps everything. */
+.playing .card:not(.is-told, .card--contact),
+.playing .card.is-told > :not(h3, .card__line, .edge) {
+  display: none;
+}
+
+.playing .card.is-told .card__line {
+  display: block;
+  margin-top: 14px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.playing .card.is-told h3 {
+  font-size: clamp(38px, 3.3vw, 56px);
 }
 
 /* The four sides that give a card or a title its thickness while it turns. */
@@ -925,7 +1007,7 @@ html:not(.film) .edge,
   gap: 8px;
 }
 
-.film:not([data-mode='wide']) .bar__play {
+.film:not([data-mode='wide']) :is(.bar__play, .bar__sound) {
   justify-content: center;
   width: 44px;
   height: 44px;
@@ -935,7 +1017,19 @@ html:not(.film) .edge,
   color: var(--wall);
 }
 
-.film:not([data-mode='wide']) .bar__play span {
+/* There is no room for both, and the film ends with the address. */
+.playing.film:not([data-mode='wide']) .bar__link--strong {
+  display: none;
+}
+
+.film:not([data-mode='wide']) .bar__sound.is-asking {
+  width: auto;
+  padding-inline: 14px;
+  background: var(--red);
+  color: #fff;
+}
+
+.film:not([data-mode='wide']) :is(.bar__play, .bar__sound:not(.is-asking)) span {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -973,6 +1067,15 @@ html:not(.film) .edge,
 
 .film:not([data-mode='wide']) .card h3 + * {
   margin-top: 10px;
+}
+
+.film.playing:not([data-mode='wide']) .card.is-told h3 {
+  font-size: 36px;
+}
+
+.film.playing:not([data-mode='wide']) .card.is-told .card__line {
+  margin-top: 10px;
+  font-size: 19px;
 }
 
 .film:not([data-mode='wide']) .card--contact .card__note {

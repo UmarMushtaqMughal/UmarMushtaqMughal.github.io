@@ -1,11 +1,12 @@
 import { Color, ExtrudeGeometry, Group, Shape } from 'three';
 import { clamp, lerp, random, ramp, smooth } from '../../lib/math.js';
+import { BEAT } from '../../lib/tempo.js';
 import { commit, put, putTurned } from '../kit.js';
 import { Labels } from '../labels.js';
 import { lettering } from '../lettering.js';
 
 const LANES = { clk: 9.35, valid: 7.25, ready: 5.15, data: 2.9 };
-/** World units per clock cycle, height of a signal, and how fast the recording runs by itself. */
+/** World units per clock cycle, height of a signal, and how fast the recording runs without music. */
 const CYCLE = 2.3;
 const SWING = 1.1;
 const SPEED = 1.35;
@@ -157,12 +158,25 @@ export const skills = {
       if (on !== before) rise(x + lag, lane, mint);
     };
 
-    const state = { cycle: 0 };
+    const state = { cycle: 0, flow: 0, onBeat: false, whole: 0, slip: 0 };
 
     return {
-      update({ through, lead, tail, clock }) {
+      update({ through, lead, tail, clock, onBeat, dt }) {
         headX = lerp(-15, 15, through) - (1 - lead) * 3 + tail * 6;
-        const flow = clock * SPEED;
+        if (onBeat) {
+          // An edge of the clock passes the recording head on every beat, however fast the head itself travels.
+          const aim = (clock / BEAT) * (CYCLE / 2) - headX;
+          if (!state.onBeat) {
+            state.whole = Math.round((state.flow - aim) / CYCLE) * CYCLE;
+            state.slip = state.flow - aim - state.whole;
+          }
+          state.slip *= Math.exp(-4 * dt);
+          state.flow = aim + state.whole + state.slip;
+        } else {
+          state.flow += dt * SPEED;
+        }
+        state.onBeat = onBeat;
+        const { flow } = state;
         const first = Math.floor((headX - REACH + flow) / CYCLE);
         const last = Math.ceil((headX + REACH + flow) / CYCLE);
         used = 0;
@@ -223,7 +237,7 @@ export const skills = {
         const up = LANES.clk + SWING / 2 + 0.34;
         const down = LANES.clk - SWING / 2 + 0.34;
         const rising = smooth(0.86, 1, phase);
-        const falling = smooth(0.4, 0.54, phase);
+        const falling = smooth(0.38, 0.5, phase);
         const level = phase < 0.6 ? lerp(up, down, falling) : lerp(down, up, rising);
         const jump = Math.sin(Math.PI * clamp(ramp(0.86, 1, phase))) * 0.7;
         pose.position.set(headX, level + jump, 0.45);

@@ -1,6 +1,7 @@
 import { Color } from 'three';
 import { hop, lerp, ramp, smooth } from '../../lib/math.js';
 import { CachePair, EXCLUSIVE, INVALID, MODIFIED, SHARED } from '../../lib/mesi.js';
+import { BEAT } from '../../lib/tempo.js';
 import { commit, put } from '../kit.js';
 import { Labels } from '../labels.js';
 import { lettering } from '../lettering.js';
@@ -19,7 +20,7 @@ const BESIDE = 0.79;
 /** How far a set opens for a lookup. */
 const GAP = 0.98;
 /** Seconds for one lookup on the bus. */
-const LOOKUP = 3.6;
+const LOOKUP = BEAT * 8;
 
 export const cache = {
   id: 'cache',
@@ -122,8 +123,8 @@ export const cache = {
         const phase = clock / LOOKUP - turn;
         lookup.phase = phase;
         const other = caches.slot(event.other, set, event.theirs);
-        if (phase > 0.56) shown[other] = caches.state[other];
-        if (phase > 0.76) shown[event.slot] = caches.state[event.slot];
+        if (phase > 0.5625) shown[other] = caches.state[other];
+        if (phase > 0.75) shown[event.slot] = caches.state[event.slot];
 
         // Never quite flat: the slabs of a closed tower would otherwise share one plane.
         const grown = lerp(0.03, 1, smooth(0.12, 0.78, lead));
@@ -201,11 +202,12 @@ export const cache = {
         const mine = [towerX(event.core, event.way), BESIDE + 0.62];
         const theirs = [towerX(event.other, event.theirs), BESIDE + 0.62];
         const middle = [0, BESIDE];
+        // It arrives after three, four and a half, six and seven of the eight beats.
         const legs = [
-          [0.28, 0.4, middle, mine],
-          [0.46, 0.58, mine, theirs],
-          [0.64, 0.76, theirs, mine],
-          [0.8, 0.9, mine, middle],
+          [0.26, 0.375, middle, mine],
+          [0.4475, 0.5625, mine, theirs],
+          [0.635, 0.75, theirs, mine],
+          [0.78, 0.875, mine, middle],
         ];
         let [x, z] = middle;
         let raised = 0;

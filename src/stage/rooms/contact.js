@@ -68,6 +68,8 @@ const FLOORPLAN = [
 const POP = 0.3;
 const ARRIVE = { first: 0.27, step: 0.05, length: 0.2 };
 const LANDED = 0.92;
+/** Share of the beat after which the wire is complete. */
+const WIRED = 0.86;
 /** Shares of the tail. */
 const SHUT = 0.56;
 const DROP = [0.68, 0.84];
@@ -215,6 +217,17 @@ export const contact = {
   lead: 1.5,
   beat: 1.5,
   tail: 1.5,
+  /**
+   * In the film: the balloon pops, a block lands on every half beat, the wire goes on at the same speed, the lid closes
+   * on the first beat of the last bar, and the chip lands two beats later.
+   */
+  bars: 5,
+  hits(cue) {
+    const blocks = Array.from({ length: 10 }, (_, i) => [3 + i / 2, cue.in(ARRIVE.first + ARRIVE.length + i * ARRIVE.step)]);
+    // The bit needs most of a hop to land, so the wire starts a little before the half beat.
+    const wires = Array.from({ length: 10 }, (_, i) => [8.07 + i / 2, cue.beat(0) + (i / 9) * WIRED * cue.beatLength]);
+    return [[2, cue.in(POP)], ...blocks, ...wires, [16, cue.out(SHUT)], [18, cue.out(DROP[1])]];
+  },
 
   camera(cue, shot, view) {
     const tall = view.mode === 'tall';
@@ -362,7 +375,7 @@ export const contact = {
         balls.visible = lead < 0.95;
 
         // The red bit wires the blocks together, one hop after the other.
-        travel = (blocks.length - 1) * ramp(0, 0.86, through);
+        travel = (blocks.length - 1) * ramp(0, WIRED, through);
 
         const packed = tail >= SHUT;
         blocks.forEach((block, i) => {

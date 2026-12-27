@@ -89,6 +89,53 @@ async function playFilm(name, options) {
   console.log(`ok  film, ${name}: ${beats.length} rooms, ${titles.length} cards`);
 }
 
+/** Moves the playing film to a moment of its music and reports the cards that are up. */
+function hear([room, beat]) {
+  const { film } = window;
+  film.soundtrack.play(film.montage.sections[room].start + (beat * 60) / 126);
+  for (let i = 0; i < 4; i += 1) film.step(1 / 30);
+  return film.cards
+    .flat()
+    .filter((card) => card.state === 'rest' && card.element.checkVisibility())
+    .map(({ element }) => {
+      const box = element.getBoundingClientRect();
+      return {
+        title: element.querySelector('h3').textContent,
+        line: element.querySelector('.card__line')?.checkVisibility(),
+        inside: box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight,
+      };
+    });
+}
+
+/** The film with music: every card that it shows is up on its beat, and all the music gets written. */
+async function playMusic(name, options) {
+  const { page, problems, close } = await open('?film&debug', options);
+  await page.waitForFunction(() => window.film?.complete, null, { timeout: 180_000 });
+  await page.evaluate(() => window.film.stage.renderer.setAnimationLoop(null));
+  await page.click('#play');
+  const length = await page.evaluate(() => window.film.montage.length);
+  assert.ok(length > 60 && length < 95, `${name}: the film takes ${length} seconds`);
+  const landings = await page.evaluate(() => window.film.montage.sections.map((section) => section.landings));
+  let count = 0;
+  for (const [room, beats] of landings.entries()) {
+    for (const [beat] of beats) {
+      const place = `${name}, ${ROOMS[room]}, beat ${beat}`;
+      const cards = await page.evaluate(hear, [room, beat + 1]);
+      assert.ok(cards.length > 0, `${place}: no card is up`);
+      cards.forEach(({ title, line, inside }) => {
+        assert.ok(line, `${place}: "${title}" has no line for the film`);
+        assert.ok(inside, `${place}: "${title}" is cut off by the edge of the screen`);
+      });
+      count += cards.length;
+    }
+  }
+  await page.evaluate(() => window.film.soundtrack.play(0));
+  await page.waitForFunction((all) => window.film.soundtrack.sounds.filter(Boolean).length === all, ROOMS.length, { timeout: 120_000 });
+  assert.deepEqual(problems, []);
+  await close();
+  console.log(`ok  film with music, ${name}: ${Math.round(length)} seconds, ${count} cards`);
+}
+
 /** Lets the film play by itself, then takes over with the mouse wheel. */
 async function playByItself() {
   const { page, problems, close } = await open('?film&debug', DESKTOP);
@@ -105,6 +152,18 @@ async function playByItself() {
   assert.deepEqual(problems, []);
   await close();
   console.log('ok  film, playing by itself');
+}
+
+/** Where a browser cannot make sound, the film runs silently and does not offer any. */
+async function playSilently() {
+  const { page, problems, close } = await open('?film&debug', PHONE, () => delete window.AudioContext);
+  await page.waitForFunction(() => window.film?.complete, null, { timeout: 180_000 });
+  await page.click('.hero__cue button');
+  await page.waitForFunction(() => window.film.playhead > 0.2, null, { timeout: 60_000 });
+  assert.equal(await page.locator('#sound').count(), 0, 'there is a button for sound that does not exist');
+  assert.deepEqual(problems, []);
+  await close();
+  console.log('ok  film, silent where there is no sound');
 }
 
 async function readText(name, path, options, prepare) {
@@ -131,7 +190,10 @@ async function readText(name, path, options, prepare) {
 try {
   await playFilm('desktop', DESKTOP);
   await playFilm('phone', PHONE);
+  await playMusic('desktop', DESKTOP);
+  await playMusic('phone', PHONE);
   await playByItself();
+  await playSilently();
   await readText('desktop', '?text', DESKTOP);
   await readText('narrow phone', '?text', { ...PHONE, viewport: { width: 320, height: 568 } });
   await readText('reduced motion', '', { ...DESKTOP, reducedMotion: 'reduce' });

@@ -1,5 +1,6 @@
 import { Color, ExtrudeGeometry, Path, Shape } from 'three';
 import { hop, lerp, ramp, smooth } from '../../lib/math.js';
+import { BEAT } from '../../lib/tempo.js';
 import { commit, put, putTurned } from '../kit.js';
 import { Labels } from '../labels.js';
 import { lettering } from '../lettering.js';
@@ -14,8 +15,8 @@ const TUNNEL = 1.3;
 const PIPE = 2.85;
 
 /** Seconds per clock: one long clock for a whole instruction, or short ones for one stage each. */
-const LONG_CLOCK = 3.2;
-const SHORT_CLOCK = 0.95;
+const LONG_CLOCK = BEAT * 8;
+const SHORT_CLOCK = BEAT * 2;
 
 /**
  * A loop of seven instructions. The branch at its end is taken, which costs one bubble.
@@ -192,7 +193,7 @@ export const riscv = {
       const now = stop(half);
       const from = before === null ? ALU.notch : gateAt[before];
       const to = now === null ? ALU.notch : gateAt[now];
-      const move = before === now ? 1 : smooth(0, 0.62, phase);
+      const move = before === now ? 1 : smooth(0, 0.5, phase);
       for (let axis = 0; axis < 3; axis += 1) place[axis] = lerp(from[axis], to[axis], move);
       place[2] += hop(move) * 1.7;
       return { stage: Math.floor(half / 2), inAlu: now === null, clockPhase: (half % 2) / 2 + phase / 2 };
@@ -268,7 +269,7 @@ export const riscv = {
 
         // Instructions in flight, one stage per clock.
         const tick = Math.floor(cycle);
-        const move = smooth(0, 0.42, edge);
+        const move = smooth(0, 0.25, edge);
         const alive = smooth(0.75, 1, piping) * (1 - smooth(0.02, 0.3, tail));
         LOOP.forEach(({ name, red }, k) => {
           const stage = (((tick - k) % LOOP.length) + LOOP.length) % LOOP.length;
@@ -310,7 +311,7 @@ export const riscv = {
         const edge = cycle - tick;
         const slot = LOOP.findIndex(({ red }) => red);
         const stage = (((tick - slot) % LOOP.length) + LOOP.length) % LOOP.length;
-        const move = smooth(0, 0.42, edge);
+        const move = smooth(0, 0.25, edge);
         visit[2] = 0;
         if (stage < 5) {
           visit[0] = inPipe(stage - 1 + move);

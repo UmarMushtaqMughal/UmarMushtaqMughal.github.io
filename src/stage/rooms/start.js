@@ -281,7 +281,8 @@ export const start = {
         gaze[1] = damp(gaze[1], clamp(pitch - head.pitch, -GAZE.pitch, GAZE.pitch), 11, dt);
 
         // Blinks come every few seconds, now and then twice in a row. Before he crumbles he closes his eyes.
-        if (clock > blinkAt + 0.2) blinkAt = clock + (next() < 0.18 ? 0.12 : 2.4 + next() * 3.6);
+        const due = clock > blinkAt + 0.2 || blinkAt > clock + 7;
+        if (due) blinkAt = clock + (next() < 0.18 ? 0.12 : 2.4 + next() * 3.6);
         const blink = Math.max(hop(ramp(blinkAt, blinkAt + 0.2, clock)) ** 0.8, smooth(0.01, 0.09, tail));
         bust.setPose({
           yaw: head.yaw,

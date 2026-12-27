@@ -250,10 +250,11 @@ export class Stage {
   }
 
   /** What a room needs to know about the current moment. */
-  moment(i, time, clock, dt) {
+  moment(i, time, dt) {
     const cue = this.cues[i];
     return {
-      clock,
+      clock: this.clocks[i],
+      onBeat: this.onBeat,
       dt,
       view: this.view,
       lead: ramp(cue.start, cue.in(1), time),
@@ -269,7 +270,7 @@ export class Stage {
   }
 
   /** The red bit follows each room's own choreography and flies through every opening just ahead of the camera. */
-  moveBit(time, clock, dt) {
+  moveBit(time, dt) {
     let i = 0;
     while (i < this.vias.length && time > this.vias[i].time - 0.14) i += 1;
     const room = this.build(i);
@@ -277,7 +278,7 @@ export class Stage {
     pose.size = 0.4;
     pose.balloon = 0;
     pose.turn.set(0, 0, 0);
-    room.content.bit(this.moment(i, time, clock, dt), pose);
+    room.content.bit(this.moment(i, time, dt), pose);
     pose.position.x += room.origin[0];
     pose.position.y += room.origin[1];
     pose.position.z += room.origin[2];
@@ -313,7 +314,10 @@ export class Stage {
     return i;
   }
 
-  render({ time, clock, dt, pointer }) {
+  /** `clocks` holds the seconds that have passed in every room, `onBeat` tells whether they follow the music. */
+  render({ time, clock, clocks, onBeat, dt, pointer }) {
+    this.clocks = clocks;
+    this.onBeat = onBeat;
     this.pointer.x = damp(this.pointer.x, pointer.x, 4, dt);
     this.pointer.y = damp(this.pointer.y, pointer.y, 4, dt);
 
@@ -330,10 +334,10 @@ export class Stage {
       room.shell.mesh.visible = visible;
       room.group.visible = visible;
       if (!visible) return;
-      this.build(i).content.update(this.moment(i, time, clock, dt));
+      this.build(i).content.update(this.moment(i, time, dt));
     });
 
-    this.moveBit(time, clock, dt);
+    this.moveBit(time, dt);
 
     const pose = this.path(time);
     const calm = clamp(Math.min(...this.vias.map((via) => Math.abs(via.time - time))) * 2.5);

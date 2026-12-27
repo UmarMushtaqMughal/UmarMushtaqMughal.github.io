@@ -1,5 +1,6 @@
 import { Color, ExtrudeGeometry, Path, Shape } from 'three';
 import { clamp, easeIn, hop, lerp, ramp, smooth, TAU } from '../../lib/math.js';
+import { BEAT } from '../../lib/tempo.js';
 import { commit, putTurned } from '../kit.js';
 import { Labels } from '../labels.js';
 import { lettering } from '../lettering.js';
@@ -10,7 +11,7 @@ const DEPTH = 16;
 const HUB = { x: 0, y: 5.3 };
 const RING = { inner: 2.32, outer: 3.42, rim: 3.86 };
 const SLOT = (RING.inner + RING.outer) / 2;
-const CLOCK = 0.36;
+const CLOCK = BEAT / 2;
 /** How far the waiting words reach to the left before they turn, and how many are visible. */
 const QUEUE = { turn: 6, length: 17 };
 
@@ -22,7 +23,7 @@ const PROGRAM = [
   [0, 0, 4],
   [1, 0, 5],
   [1, 1, 22], // write and read in the same cycle
-  [0, 0, 4], // reset with words still inside
+  [0, 0, 5], // reset with words still inside
 ];
 const LENGTH = PROGRAM.reduce((sum, [, , clocks]) => sum + clocks, 0);
 const WORDS = PROGRAM.reduce((sum, [write, , clocks]) => sum + write * clocks, 0);

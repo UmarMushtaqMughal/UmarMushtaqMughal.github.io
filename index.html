@@ -101,6 +101,14 @@
       <a class="bar__name" href="#start">Umar Mushtaq Mughal</a>
       <div class="bar__actions">
         <button class="bar__play" id="play" type="button" data-play><i aria-hidden="true"></i><span>Play</span></button>
+        <button class="bar__sound" id="sound" type="button">
+          <svg viewBox="0 0 16 14" aria-hidden="true">
+            <path d="M0 4h3l4-4v14l-4-4H0z" />
+            <path class="is-loud" d="M9 4.5h2v5H9zM13 1.5h2v11h-2z" />
+            <path class="is-quiet" d="m9 5.4 1.4-1.4L12.4 6l2-2 1.4 1.4-2 2 2 2-1.4 1.4-2-2-2 2L9 9.4l2-2z" />
+          </svg>
+          <span>Mute</span>
+        </button>
         <a class="bar__link" id="version" href="?text">Text version</a>
         <a class="bar__link bar__link--strong" href="mailto:umar.mushtaq.mughal123@gmail.com">Email me</a>
       </div>
@@ -138,8 +146,11 @@
               testbenches that try to break them.
             </p>
             <p class="hero__cue">
-              <i aria-hidden="true"></i>
-              <span>Scroll to follow the red bit, or <button type="button" data-play>let it play</button></span>
+              <button type="button" data-play>
+                <i aria-hidden="true"></i>
+                <span>Play the film <small id="running-time">with sound</small></span>
+              </button>
+              <span>or scroll</span>
             </p>
           </div>
         </div>
@@ -160,6 +171,7 @@
         </header>
         <article class="card" data-beat="0" data-slot="left" data-from="far" data-to="nw">
           <h3>BSc Computer Engineering</h3>
+          <p class="card__line">GIKI, 2022 – 2026.</p>
           <p class="card__when">2022 – 2026</p>
           <p>
             Ghulam Ishaq Khan Institute of Engineering Sciences and Technology (GIKI), Topi, Pakistan.
@@ -186,7 +198,8 @@
         </header>
         <article class="card" data-beat="0" data-slot="left" data-from="s" data-to="w">
           <h3>Chip-DV training</h3>
-          <p class="card__when">18 May – 18 September 2026</p>
+          <p class="card__line">Four months with PSEB.</p>
+          <p class="card__when">PSEB, 18 May – 18 September 2026</p>
           <p>
             Four months on the design verification track: digital system design, computer architecture, C and C++ for
             hardware engineers, and UVM.
@@ -206,6 +219,7 @@
         </article>
         <article class="card" data-beat="1" data-slot="left" data-from="sw" data-to="n">
           <h3>Verification</h3>
+          <p class="card__line">UVM, assertions, coverage.</p>
           <p>Layered, self-checking testbenches in SystemVerilog and UVM.</p>
           <ul>
             <li>Drivers, monitors and scoreboards</li>
@@ -228,6 +242,7 @@
         </article>
         <article class="card" data-beat="2" data-slot="left" data-from="near" data-to="far">
           <h3>Vide, my own IDE</h3>
+          <p class="card__line">Verilog in the terminal.</p>
           <p>
             A terminal IDE for Verilog and SystemVerilog, written in Go. Editing, live linting, simulation and waveform
             viewing in one window.
@@ -242,7 +257,8 @@
           <p>The processor fetches it as an instruction.</p>
         </header>
         <article class="card" data-beat="0" data-slot="left" data-from="nw" data-to="sw">
-          <h3>Single-cycle core</h3>
+          <h3><span class="whole">Single-cycle</span> core</h3>
+          <p class="card__line">One clock per instruction.</p>
           <p class="card__when">RISC-V in Verilog, 2026</p>
           <p>
             ALU, register file, immediate generator and control unit, checked with automated testbenches and assembly
@@ -252,6 +268,7 @@
         </article>
         <article class="card" data-beat="1" data-slot="right" data-from="se" data-to="ne">
           <h3>Multicycle core</h3>
+          <p class="card__line">Same instructions, less hardware.</p>
           <p>
             A state machine steps each instruction through one shared ALU and memory interface, which cuts the logic
             element count on the FPGA.
@@ -260,6 +277,7 @@
         </article>
         <article class="card" data-beat="2" data-slot="left" data-from="w" data-to="far">
           <h3>Five-stage pipeline</h3>
+          <p class="card__line">Five instructions in flight.</p>
           <p>
             Fetch, decode, execute, memory and write-back overlap. Hazard detection and forwarding resolve data and
             branch hazards with minimal stalls.
@@ -275,6 +293,7 @@
         </header>
         <article class="card" data-beat="0" data-slot="right" data-from="far" data-to="e">
           <h3>A core with an NPU attached</h3>
+          <p class="card__line">Far fewer cycles.</p>
           <p class="card__when">Verilog, 2026</p>
           <p>
             I gave the single-cycle core a coprocessor interface. Custom instructions and a control handshake hand
@@ -300,6 +319,7 @@
         </header>
         <article class="card" data-beat="0" data-slot="right" data-from="n" data-to="e">
           <h3>MESI L2 cache</h3>
+          <p class="card__line">Every core sees the same memory.</p>
           <p>
             A bus-snooping cache in SystemVerilog that keeps every core’s view of memory the same.
           </p>
@@ -332,6 +352,7 @@
         </header>
         <article class="card" data-beat="0" data-slot="left" data-from="ne" data-to="w">
           <h3>One FIFO, three testbenches</h3>
+          <p class="card__line">The last in full UVM.</p>
           <p>
             I verified a synchronous FIFO with a directed self-checking testbench, then a layered SystemVerilog one,
             then a full UVM environment.
@@ -357,6 +378,7 @@
         </header>
         <article class="card" data-beat="0" data-slot="left" data-from="far" data-to="s">
           <h3>One engine, two algorithms</h3>
+          <p class="card__line">Final year project: ASCON, Keccak.</p>
           <p class="card__when">Final year project, 2025 – 2026</p>
           <p>
             A reconfigurable hardware architecture that runs both ASCON and Keccak, for lightweight security and
@@ -383,6 +405,7 @@
         </header>
         <article class="card" data-beat="0" data-slot="left" data-from="nw" data-to="se">
           <h3>President, ACM GIKI</h3>
+          <p class="card__line">A hackathon for more than 200.</p>
           <p class="card__when">May 2025 – May 2026</p>
           <p>
             I organised an all-Pakistan hackathon for more than 200 participants, with web, AI and cloud tracks.
@@ -399,6 +422,7 @@
         </article>
         <article class="card" data-beat="1" data-slot="left" data-from="w" data-to="sw">
           <h3>Workshops</h3>
+          <p class="card__line">More than 100 students taught.</p>
           <p>
             I taught more than 100 students Python, C++, machine learning, digital design and FPGA fundamentals.
           </p>

@@ -1,5 +1,6 @@
 import { Color, Vector3 } from 'three';
 import { clamp, easeOut, hop, lerp, ramp, random, smooth, Spring, TAU } from '../../lib/math.js';
+import { BEAT } from '../../lib/tempo.js';
 import { balloonGeometry } from '../balloon.js';
 import { blinking, bustFigure } from '../bust/bust.js';
 import { commit, put, putTurned } from '../kit.js';
@@ -16,7 +17,7 @@ const DECK = { y: 0.8, z: -5.9, front: -3.8 };
 const SITTING = 0.34;
 
 /** One hop of the red bit, in seconds. */
-const HOP = 0.62;
+const HOP = BEAT;
 const WAVES = 5;
 /** Balloons per team: thirteen problems, one balloon for each. */
 const TEAMS = [3, 2, 1, 4, 3];
@@ -88,6 +89,8 @@ export const acm = {
   sun: 0.55,
   lead: 1.35,
   tail: 1.35,
+  /** The balloons start to rise on the fourth beat. */
+  hits: (cue) => [[3, cue.in(0.62)]],
   opening: { half: 3, before: [0.95, 0.5] },
 
   camera(cue, shot, view) {
@@ -275,9 +278,10 @@ export const acm = {
 
         // The red bit hops from head to head. Every landing sends a wave through the crowd.
         const since = clock - ride.start;
-        if (since > HOP) {
+        if (since > HOP || since < 0) {
           const teaching = teach > 0.5;
-          if (since < HOP * 2) {
+          const goesOn = since > 0 && since < HOP * 2;
+          if (goesOn) {
             const landing = landings.pop();
             spot(ride.to, a);
             Object.assign(landing, { time: ride.start + HOP, x: a.x, z: a.z, person: ride.to });
@@ -288,7 +292,9 @@ export const acm = {
           ride.teaching = teaching;
           ride.from = ride.to;
           ride.to = route[ride.step % route.length];
-          ride.start = since < HOP * 2 ? ride.start + HOP : clock;
+          ride.start = goesOn ? ride.start + HOP : Math.floor(clock / HOP) * HOP;
+          // When the film starts over, landings of the last time would lie in the future.
+          if (!goesOn) landings.forEach((landing) => (landing.time = -9));
         }
         ride.share = ramp(0, HOP, clock - ride.start);
 
@@ -298,7 +304,8 @@ export const acm = {
           const move = smooth(0, 1, clamp(teach * 1.6 - (0.6 * Math.abs(person.x)) / 13));
           // People pop up as the camera backs away over them.
           const shown = lead >= 1 ? 1 : pop(ramp(person.z + 2.2, person.z + 5.4, eyeZ));
-          let jump = Math.abs(Math.sin(clock * 2.1 + person.phase)) * 0.06;
+          // Everybody bounces to the music, some a little early, some a little late.
+          let jump = Math.abs(Math.sin((clock / BEAT) * Math.PI + (person.phase - Math.PI) * 0.16)) * 0.12;
           let squash = 1;
           for (let k = 0; k < WAVES; k += 1) {
             const { time, x, z, person: hit } = landings[k];
@@ -328,7 +335,7 @@ export const acm = {
         // One problem after the other gets solved.
         balloons.forEach((balloon, i) => {
           const { host, spring, phase } = balloon;
-          const grown = spring.step(age > 0.25 + balloon.order * 0.28 && teach < 0.35 ? 1 : 0, dt);
+          const grown = spring.step(age > (balloon.order * BEAT) / 2 && teach < 0.35 ? 1 : 0, dt);
           const at = now[host.index];
           if (grown < 0.004) {
             put(skins, i, 0, -9, 0, 1e-4);
@@ -377,7 +384,7 @@ export const acm = {
 
         // Footlights run along the stage, and the frame follows the opening it surrounds.
         for (let i = 0; i < lamps; i += 1) {
-          const glow = 0.55 + 0.75 * Math.max(0, Math.sin(clock * 3.2 - i * 0.7)) ** 3;
+          const glow = 0.55 + 0.75 * Math.max(0, Math.sin((clock / BEAT) * (Math.PI / 2) - i * 0.7)) ** 3;
           for (let c = 0; c < 3; c += 1) stage.instanceColor.array[(fixed + i) * 3 + c] = lampColors[i][c] * glow;
         }
         const gap = kit.uniforms.uGlow.value[0];

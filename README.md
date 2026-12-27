@@ -12,15 +12,19 @@ in the FIFO and encrypted. In the last room every project comes back as a block 
   included. Skin, hair, silk, eyes and lenses each have a shader of their own, the lamp casts real shadows, and he
   looks at the visitor or after the red bit.
 - **Everything else is built in code.** There are no other 3D model files: every shape is generated at load.
+- **A film with its own music.** Play takes a visitor through everything in under a minute and a half. The film is cut to
+  the beat, and the scenes play the notes: every word stored in the FIFO is one step up the scale, every wave through
+  the NPU an arpeggio. There is no recording. The browser writes the music while the film runs, from 6 KB of code.
 - **Real models behind the scenes.** The cache towers run the MESI protocol, and the crypto scene runs actual Keccak and
   Ascon rounds. `npm test` checks them, including against published test vectors.
-- **Light.** About 400 KB for a first visit. The pipeline fails above 440 KB.
+- **Light.** About 410 KB for a first visit, music included. The pipeline fails above 440 KB.
 - **Readable everywhere.** Phones get their own camera and layout. There is also a [plain text
   version](https://umarmushtaqmughal.github.io/?text), which visitors without WebGL or with reduced motion get by default.
 
 Controls: scroll, or use Space, Page Up and Page Down to go from card to card. The floorplan in the corner jumps to a room.
-**Play** lets the film run by itself: it slows down wherever there is something to read, and stops when the visitor
-scrolls. [An address with `?play`](https://umarmushtaqmughal.github.io/?play) starts it right away.
+**Play** starts the film. While it runs, every card is a headline and one line, and Space pauses it. Whoever scrolls takes
+over and gets the full cards. [An address with `?play`](https://umarmushtaqmughal.github.io/?play) starts it right away;
+browsers then wait for one click before they allow any sound.
 
 ## Run it
 
@@ -29,7 +33,7 @@ Needs Node 22 or newer.
 ```sh
 npm install
 npm run dev      # development server
-npm test         # checks the cache and crypto models, the portrait and the timing
+npm test         # checks the cache and crypto models, the portrait, the cut and the music
 npm run build    # builds the site into dist/
 npm run budget   # reports the download size of dist/
 npm run smoke    # plays dist/ in Chrome: every room, desktop and phone
@@ -44,7 +48,10 @@ npm run smoke    # plays dist/ in Chrome: every room, desktop and phone
 | Order, camera and exit of the rooms | `src/stage/rooms/index.js` and one file per room |
 | Where a card comes from and goes to | `data-from` and `data-to` in `index.html`: `n ne e se s sw w nw far near` |
 | Scroll speed | `PACE` in `src/film.js` |
-| Speed of the film when it plays by itself | `src/lib/pace.js` |
+| What a card says in the film | `card__line` in `index.html`; cards without one are left out |
+| Length and cut of the film | `src/lib/montage.js`, the speed in `src/lib/tempo.js` |
+| Music | `src/sound/score.js`: chords, drums and one function per room |
+| Instruments and mix | `src/sound/voices.js`, `src/sound/desk.js` |
 | Light and movement of the portrait | `src/stage/rooms/start.js` |
 | The 3D portrait itself | `tools/bust/build.py` rebuilds it from the photo, step by step |
 | Flat portrait of the text version, engraving on the chip | `tools/portrait.py`, from the same photo |

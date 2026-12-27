@@ -3,7 +3,9 @@ import bustMapUrl from './assets/bust.webp';
 import bustReliefUrl from './assets/bust-relief.webp';
 import { Card } from './cards.js';
 import { clamp, damp, lerp, smooth } from './lib/math.js';
-import { Pace, readingTime } from './lib/pace.js';
+import { Montage } from './lib/montage.js';
+import { BEAT, DOWNBEAT } from './lib/tempo.js';
+import { Soundtrack } from './sound/soundtrack.js';
 import { ROOMS } from './stage/rooms/index.js';
 import { Stage } from './stage/stage.js';
 
@@ -16,6 +18,19 @@ const PACE = {
   side: { beat: 0.95, scroll: 0.94 },
   tall: { beat: 0.92, scroll: 0.68 },
 };
+
+/** The stretch of a beat in which the camera rests, because there is something to read. */
+const REST = [0.06, 0.76];
+
+/**
+ * With music, the clock of a room starts from here. It is a whole number of rounds for everything that repeats in any room,
+ * so all of it starts from the beginning, and the clock does not have to run below zero before that.
+ */
+const ROUNDS = 720 * BEAT;
+const BAR = 4 * BEAT;
+
+const wordsIn = (text) => text.trim().split(/\s+/).length;
+const asClock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`;
 
 /** Timing of one room: the way in, a number of beats with cards, the way out. */
 class Cue {
@@ -47,7 +62,7 @@ class Cue {
    */
   holds(key) {
     return Array.from({ length: this.beats }, (_, beat) =>
-      [0.06, 0.76].map((share, end) =>
+      REST.map((share, end) =>
         key({
           time: this.beat(beat) + share * this.beatLength,
           frame: this.frame(beat),
@@ -71,8 +86,13 @@ class Film {
     this.frame = [document.querySelector('.bar'), this.plan, this.planToggle];
     this.themeColor = document.querySelector('meta[name="theme-color"]');
     this.playButton = document.getElementById('play');
+    this.runningTime = document.getElementById('running-time');
+    this.soundButton = document.getElementById('sound');
+    this.soundtrack = new Soundtrack(() => this.showSound());
+    if (!Soundtrack.possible) this.soundButton.remove();
     this.playing = false;
     this.playhead = 0;
+    this.lag = 0;
     this.running = new AbortController();
     this.sections = ROOMS.map(({ id }) => document.getElementById(id));
     this.palettes = this.sections.map((section) => {
@@ -89,9 +109,16 @@ class Film {
       const element = section.querySelector('.title');
       return element && new Card(element, i);
     });
+    // In the film a card is a headline and one line. Cards without such a line stay away.
+    this.cards.flat().forEach((card) => {
+      card.line = card.element.querySelector('.card__line');
+      card.element.classList.toggle('is-told', Boolean(card.line));
+    });
     this.stage = new Stage(this.canvas, this.palettes, { ...assets, palette: this.palettes });
     this.pointer = { x: 0, y: 0 };
     this.clock = 0;
+    this.clocks = ROOMS.map(() => 0);
+    this.slips = ROOMS.map(() => ({ whole: 0, rest: 0 }));
     this.slow = 0;
     this.ratio = 1;
     this.layout();
@@ -125,6 +152,8 @@ class Film {
   layout() {
     const mode = window.filmMode();
     root.dataset.mode = mode;
+    // The camera makes room for the full cards, so it takes the same way with and without music.
+    root.classList.remove('playing');
     const view = {
       mode,
       width: this.canvas.clientWidth,
@@ -135,11 +164,13 @@ class Film {
     const pace = PACE[mode];
     const screen = { width: view.width, height: view.safeHeight, focusX: view.width / 2, focusY: view.safeHeight / 2 };
 
+    this.screen = screen;
+    this.measure();
+
     let start = 0;
-    const reading = [];
+    this.groups = [];
     this.cues = ROOMS.map((definition, i) => {
       const cards = this.cards[i];
-      cards.forEach((card) => card.measure(screen));
       const beatOf = (card, order) => (i === 0 ? 0 : mode === 'wide' ? Number(card.element.dataset.beat) : order);
       const beats = 1 + Math.max(...cards.map(beatOf));
       const groups = Array.from({ length: beats }, (_, beat) => cards.filter((card, n) => beatOf(card, n) === beat));
@@ -151,14 +182,8 @@ class Film {
         beatLength: definition.beat ?? pace.beat,
         frames: groups.map((group) => this.frameBeside(group, view)),
       });
-      groups.forEach((group, beat) => {
-        group.forEach((card, n) => card.schedule(cue, beat, n * 0.09));
-        reading.push({
-          from: cue.beat(beat) + 0.08 * cue.beatLength,
-          to: cue.beat(beat) + 0.74 * cue.beatLength,
-          seconds: i === 0 ? 1.5 : readingTime(group.map(({ element }) => element.textContent).join(' ')),
-        });
-      });
+      groups.forEach((group, beat) => group.forEach((card, n) => card.schedule(cue, beat, n * 0.09)));
+      this.groups.push(groups);
       start = cue.end;
       return cue;
     });
@@ -175,16 +200,47 @@ class Film {
     this.track.style.height = `${Math.round(this.length * this.unit + view.safeHeight)}px`;
     this.setRatio();
     this.stage.layout(view, this.cues);
-    this.titles.forEach((title, i) => {
-      if (!title) return;
-      title.measure(screen);
-      title.announce(this.stage.vias[i - 1].time, this.cues[i]);
-      reading.push({ from: title.enter[1] - 0.12, to: title.leave[0] + 0.08, seconds: readingTime(title.element.textContent) * 0.6 });
-    });
-    this.pace = new Pace(reading);
-    const minutes = Math.max(1, Math.round(this.pace.duration(0, this.length) / 60));
-    this.playButton.title = `Plays the whole film by itself, about ${minutes} minutes`;
+    this.titles.forEach((title, i) => title?.announce(this.stage.vias[i - 1].time, this.cues[i]));
+    this.montage = new Montage(ROOMS.map((_, i) => this.scene(i)));
+    this.playButton.title = `Plays the film with music, ${asClock(this.montage.length)}`;
+    this.runningTime.textContent = asClock(this.montage.length) + (Soundtrack.possible ? ', with sound' : '');
+    if (this.complete) this.soundtrack.load(this.montage.sections);
+    this.dress();
     this.settled = false;
+  }
+
+  /** Where the cards are when they rest. */
+  measure() {
+    [...this.cards.flat(), ...this.titles].forEach((card) => card?.measure(this.screen));
+  }
+
+  /** Changes between the full cards and those of the film. */
+  dress() {
+    root.classList.toggle('playing', this.playing);
+    this.measure();
+  }
+
+  /** What the cutting plan has to know about a room: when the camera comes and goes, and what there is to read. */
+  scene(i) {
+    const { vias } = this.stage;
+    const title = this.titles[i] ?? this.cards[i][0];
+    return {
+      enter: vias[i - 1]?.time ?? 0,
+      exit: vias[i]?.time ?? this.length,
+      title: { from: title.enter[1], to: title.leave[0] },
+      cards: this.groups[i].map((group, beat) => {
+        const told = group.filter((card) => card.line);
+        if (!told.length) return { from: this.cues[i].beat(beat) + REST[0] * this.cues[i].beatLength, words: 0 };
+        return {
+          from: Math.max(...told.map((card) => card.enter[1])),
+          to: Math.min(...told.map((card) => card.leave[0])),
+          words: told.reduce((sum, { element, line }) => sum + wordsIn(element.querySelector('h3').textContent) + wordsIn(line.textContent), 0),
+          side: told[0].side,
+        };
+      }),
+      hits: ROOMS[i].hits?.(this.cues[i]),
+      bars: ROOMS[i].bars,
+    };
   }
 
   /** Render at the screen's own resolution within reason, and lower if the machine cannot keep up. */
@@ -231,7 +287,9 @@ class Film {
       if (index < 0) return;
       event.preventDefault();
       this.openPlan(false);
-      this.jump(index);
+      // Whoever has watched the film to its end wants to watch it again, not to scroll.
+      const again = this.ended && index === 0;
+      this.jump(index).then(() => again && this.playByItself(true));
     });
     this.on(window, 'hashchange', () => {
       const index = this.find(location.hash);
@@ -253,28 +311,49 @@ class Film {
     this.on(document, 'click', (event) => {
       if (event.target.closest('[data-play]')) this.playByItself(!this.playing);
     });
-    ['wheel', 'touchstart', 'pointerdown'].forEach((type) => {
+    this.on(this.soundButton, 'click', (event) => {
+      this.soundtrack.toggle();
+      // After a click with the mouse, the space bar should pause the film, not press this button again.
+      if (event.detail > 0) this.soundButton.blur();
+    });
+    this.on(document, 'visibilitychange', () => {
+      this.soundtrack.hide(document.hidden);
+      this.last = undefined;
+    });
+    ['wheel', 'touchmove'].forEach((type) => this.on(window, type, () => this.takeOver()));
+    ['touchstart', 'pointerdown'].forEach((type) => {
       this.on(window, type, (event) => {
-        if (!event.target.closest?.('[data-play], .plan, .plan-toggle')) this.playByItself(false);
+        this.glide = null;
+        // A film that is silent only because nobody has clicked yet does not stop at the first click: it gets its sound.
+        if (this.soundtrack.waiting) return;
+        if (!event.target.closest?.('[data-play], #sound, .plan, .plan-toggle')) this.takeOver();
       });
     });
-    this.on(document, 'keydown', (event) => {
-      const steers = ['PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key);
-      if (steers || (event.key === ' ' && !event.target.closest('button'))) this.playByItself(false);
+    this.on(document, 'click', (event) => {
+      if (this.soundtrack.waiting && !event.target.closest('a, button')) this.soundtrack.unlock({ clicked: true });
     });
 
-    // The space bar, the page keys and presenter remotes go from card to card.
     this.on(document, 'keydown', (event) => {
+      const space = event.key === ' ';
+      if (space && event.target.closest('button')) return;
+      // During the film the space bar is for pause, and for going on after it.
+      if (space && (this.playing || this.paused)) {
+        event.preventDefault();
+        this.paused = this.playing;
+        this.playByItself(!this.playing);
+        return;
+      }
+      // Otherwise it goes from card to card, like the page keys and presenter remotes.
       const direction = { PageDown: 1, PageUp: -1, ' ': event.shiftKey ? -1 : 1 }[event.key];
-      this.glide = direction ? this.glide : null;
-      if (!direction || event.target.closest('button')) return;
-      event.preventDefault();
-      this.turn(direction);
-    });
-    ['wheel', 'touchstart', 'pointerdown'].forEach((type) => {
-      this.on(window, type, () => {
-        this.glide = null;
-      });
+      if (direction) {
+        event.preventDefault();
+        const { glide } = this;
+        this.takeOver();
+        this.glide = glide;
+        this.turn(direction);
+      } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+        this.takeOver();
+      }
     });
 
     // Keyboard and screen reader users can reach cards that are off screen: bring the film to them.
@@ -297,6 +376,8 @@ class Film {
   seek(time) {
     this.glide = null;
     this.playhead = time;
+    this.lag = 0;
+    if (this.playing) this.soundtrack.play(this.montage.seconds(time));
     this.scrollTo(time);
     this.time = this.target;
   }
@@ -306,35 +387,89 @@ class Film {
     this.placed = window.scrollY;
   }
 
+  /** The visitor scrolls, taps or presses a key: from here on he sets the pace. */
+  takeOver() {
+    this.glide = null;
+    this.paused = false;
+    this.playByItself(false);
+  }
+
   /** Starts or stops the film playing by itself. At the end it starts over. */
   async playByItself(playing) {
+    if (playing) this.soundtrack.unlock();
     if (playing && this.target > this.length - 0.3) await this.jump(0);
     if (playing === this.playing) return;
     this.playing = playing;
     this.glide = null;
+    this.dress();
     this.playButton.classList.toggle('is-playing', playing);
     this.playButton.querySelector('span').textContent = playing ? 'Pause' : 'Play';
     if (!playing) {
+      this.soundtrack.stop({ ring: this.ended });
       this.awake?.then((lock) => lock?.release());
       this.awake = null;
       return;
     }
+    this.ended = false;
     // Phones switch their screen off when nobody touches it. Not during the film.
     this.awake = navigator.wakeLock?.request('screen').catch(() => null);
     this.openPlan(false);
     this.placed = window.scrollY;
     this.playhead = clamp(window.scrollY / this.unit, 0, this.length);
+    this.lag = this.time - this.playhead;
+    this.soundtrack.load(this.montage.sections);
+    this.soundtrack.play(this.montage.seconds(this.playhead));
+    // The room on screen must not jump. It slips onto the nearest bar and stays there.
+    this.slips.forEach((slip, i) => {
+      const off = i === this.room ? this.clocks[i] - this.clockOf(i) : 0;
+      slip.whole = Math.round(off / BAR) * BAR;
+      slip.rest = off - slip.whole;
+    });
   }
 
-  playAlong(dt) {
+  playAlong(passed) {
     // Someone moved the page in another way, with the scroll bar for example.
     if (Math.abs(window.scrollY - this.placed) > 4) {
       this.playByItself(false);
       return;
     }
-    this.playhead = Math.min(this.length, this.pace.advance(this.playhead, dt));
+    const seconds = this.soundtrack.advance(passed);
+    this.playhead = this.montage.film(seconds);
     this.scrollTo(this.playhead);
-    if (this.playhead >= this.length) this.playByItself(false);
+    if (seconds < this.montage.length) return;
+    this.ended = true;
+    this.playByItself(false);
+  }
+
+  /** What the clock of a room should show at this second of the music. */
+  clockOf(i) {
+    return ROUNDS + this.soundtrack.seconds - this.montage.sections[i].start - (DOWNBEAT[ROOMS[i].id] ?? 0) * BEAT;
+  }
+
+  /** Every room has its own clock. With music it follows the beat, so whatever repeats in the room repeats on the beat. */
+  moveClocks(dt) {
+    this.clock += dt;
+    this.slips.forEach((slip, i) => {
+      if (!this.playing) {
+        this.clocks[i] += dt;
+        return;
+      }
+      if (Math.abs(i - this.room) > 1) slip.whole = 0;
+      // Slow enough for the clock never to run backwards.
+      slip.rest = damp(slip.rest, 0, 0.9, dt);
+      this.clocks[i] = this.clockOf(i) + slip.whole + slip.rest;
+    });
+  }
+
+  /** The button for the sound says what a click on it will do, and calls for one if the browser waits for it. */
+  showSound() {
+    const { audible, muted, running } = this.soundtrack;
+    this.soundButton.classList.toggle('is-muted', !audible);
+    this.soundButton.classList.remove('is-asking');
+    this.soundButton.querySelector('span').textContent = audible ? 'Mute' : 'Unmute';
+    clearTimeout(this.asking);
+    if (audible || muted || !running) return;
+    this.asking = setTimeout(() => this.soundButton.classList.add('is-asking'), 600);
   }
 
   /** Plays on to the next stop, or back to the previous one. */
@@ -358,7 +493,6 @@ class Film {
   /** Cut to a room: a square of its colour opens over the picture, then clears. */
   async jump(index) {
     const cue = this.cues[index];
-    const time = index === 0 ? 0 : cue.beat(0) + 0.28 * cue.beatLength;
     this.cut.style.background = `#${this.palettes[index].wall.getHexString()}`;
     this.cut.hidden = false;
     await this.cut.animate([{ clipPath: 'inset(50%)' }, { clipPath: 'inset(0)' }], {
@@ -368,7 +502,9 @@ class Film {
     }).finished;
     this.stage.build(index);
     this.settled = false;
-    this.seek(time);
+    // The film goes on with the first beat of a room. Whoever scrolls sees its first card right away.
+    if (this.playing) this.seek(this.montage.film(this.montage.sections[index].start));
+    else this.seek(index === 0 ? 0 : cue.beat(0) + 0.28 * cue.beatLength);
     history.replaceState(null, '', index === 0 ? location.pathname : `#${this.sections[index].id}`);
     await new Promise((resolve) => setTimeout(resolve, 90));
     const clear = this.cut.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, fill: 'forwards' });
@@ -403,17 +539,31 @@ class Film {
   tick(now) {
     const elapsed = now - (this.last ?? now);
     this.last = now;
-    this.step(Math.min(elapsed / 1000, 0.05));
+    // Movements stay calm when a frame is late. The music does not wait, so the film has to keep up with it.
+    this.step(Math.min(elapsed / 1000, 0.05), Math.min(elapsed / 1000, 0.5));
     this.watch(elapsed);
   }
 
-  step(dt) {
-    this.clock += dt;
-    if (this.playing) this.playAlong(dt);
+  step(dt, passed = dt) {
+    if (this.playing) this.playAlong(passed);
     else if (this.glide) this.playOn();
+    this.moveClocks(dt);
     const { target } = this;
-    this.time = Math.abs(target - this.time) < 0.0004 ? target : damp(this.time, target, 7.5, dt);
-    const room = this.stage.render({ time: this.time, clock: this.clock, dt, pointer: this.pointer });
+    if (this.playing) {
+      // What the picture is behind at the start it makes up for. After that it keeps exact time.
+      this.lag = damp(this.lag, 0, 7.5, dt);
+      this.time = target + this.lag;
+    } else {
+      this.time = Math.abs(target - this.time) < 0.0004 ? target : damp(this.time, target, 7.5, dt);
+    }
+    const room = this.stage.render({
+      time: this.time,
+      clock: this.clock,
+      clocks: this.clocks,
+      onBeat: this.playing,
+      dt,
+      pointer: this.pointer,
+    });
     if (room !== this.room) {
       this.enterRoom(room);
       this.settled = false;
@@ -449,6 +599,7 @@ class Film {
       await this.stage.warm(i);
     }
     this.complete = true;
+    this.soundtrack.load(this.montage.sections);
   }
 
   /** Ends the film and hands the page back as plain, readable text. */
